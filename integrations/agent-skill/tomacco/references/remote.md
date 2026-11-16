@@ -18,7 +18,7 @@ tomaccoctl call remote.list
 
 ### remote.configure
 
-Connect Mac. writes, idempotent.
+Connect Mac. **destructive, ask first**, idempotent.
 
 Configure an SSH host alias and absolute directory; authentication stays in SSH.
 

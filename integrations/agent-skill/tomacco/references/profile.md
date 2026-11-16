@@ -131,7 +131,7 @@ tomaccoctl call profile.budget '{"reports":["<report>"]}'
 
 ### profile.macrobenchmark
 
-Run Macrobenchmark. writes.
+Run Macrobenchmark. **destructive, ask first**.
 
 Run a Gradle build's Macrobenchmark module on a device as a job: connected<Variant>AndroidTest of the com.android.test module that depends on androidx.benchmark:benchmark-macro (project.inspect lists it under performance.benchmark_modules, with the task it would run), with ANDROID_SERIAL set to device. class limits the run to one test class or Class#method. The job's last step is profile.benchmark_results, so the job ends with a performance report (kind macrobenchmark, saved to report or build/tomacco/macrobenchmark.json) whose flat metrics profile.compare and profile.budget read. The benchmark JSON, the Perfetto traces and the JUnit XML are the job's artifacts; testing.results reads the XML. A build without such a module answers benchmark_module_missing.
 
@@ -170,7 +170,7 @@ tomaccoctl call profile.benchmark_results
 
 ### profile.baseline_profile
 
-Generate Baseline Profile. writes.
+Generate Baseline Profile. **destructive, ask first**.
 
 Generate a Baseline Profile on a device as a job: the generate<Variant>BaselineProfile task of the app module that applies the androidx.baselineprofile Gradle plugin (project.inspect lists it under performance.baseline_profile_modules), with ANDROID_SERIAL set to device. The plugin writes the profile to src/<variant>/generated/baselineProfiles/ of the app module and AGP packages it into the release build. The job's last step is profile.baseline_rules, so its report (saved to report or build/tomacco/baseline-profile.json) lists the profile files with their rule counts. A build without the plugin answers baseline_plugin_missing.
 

@@ -47,7 +47,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`android.pair`](android.md#androidpair) | Pair over Wi-Fi by QR code | writes |
 | [`android.calibrate`](android.md#androidcalibrate) | Read model from device | writes |
 | [`android.sdk_packages`](android.md#androidsdk_packages) | SDK packages | read-only |
-| [`android.sdk_install`](android.md#androidsdk_install) | Install SDK packages | writes |
+| [`android.sdk_install`](android.md#androidsdk_install) | Install SDK packages | **destructive** |
 | [`android.avds`](android.md#androidavds) | Android emulators | read-only |
 | [`android.avd_create`](android.md#androidavd_create) | Create emulator | writes |
 | [`android.avd_profile`](android.md#androidavd_profile) | Set emulator display | **destructive** |
@@ -56,7 +56,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`android.avd_usage`](android.md#androidavd_usage) | Emulator disk usage | read-only |
 | [`android.avd_manage`](android.md#androidavd_manage) | Duplicate, rename or wipe emulator | **destructive** |
 | [`android.avd_plan`](android.md#androidavd_plan) | Plan emulator setup | read-only |
-| [`android.avd_setup`](android.md#androidavd_setup) | Set up emulator | writes |
+| [`android.avd_setup`](android.md#androidavd_setup) | Set up emulator | **destructive** |
 | [`android.emulator`](android.md#androidemulator) | Control emulator | **destructive** |
 | [`android.package_inspect`](android.md#androidpackage_inspect) | Inspect APK or AAB | read-only |
 | [`android.size_report`](android.md#androidsize_report) | Report APK or AAB size | read-only |
@@ -82,14 +82,14 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | --- | --- | --- |
 | [`apple.devices`](apple.md#appledevices) | Apple devices on the Mac | read-only |
 | [`apple.project`](apple.md#appleproject) | Read Xcode project | read-only |
-| [`apple.build`](apple.md#applebuild) | Build native iOS app | writes |
-| [`apple.test`](apple.md#appletest) | Run XCTest / XCUITest | writes |
-| [`apple.archive`](apple.md#applearchive) | Create iOS archive | writes |
-| [`apple.export`](apple.md#appleexport) | Export and fetch IPA | writes |
+| [`apple.build`](apple.md#applebuild) | Build native iOS app | **destructive** |
+| [`apple.test`](apple.md#appletest) | Run XCTest / XCUITest | **destructive** |
+| [`apple.archive`](apple.md#applearchive) | Create iOS archive | **destructive** |
+| [`apple.export`](apple.md#appleexport) | Export and fetch IPA | **destructive** |
 | [`apple.simulator`](apple.md#applesimulator) | Control Apple Simulator | **destructive** |
 | [`apple.device`](apple.md#appledevice) | Control iPhone on the Mac | **destructive** |
 | [`apple.profile`](apple.md#appleprofile) | Instruments recording | writes |
-| [`apple.store`](apple.md#applestore) | Upload App Store build | writes |
+| [`apple.store`](apple.md#applestore) | Upload App Store build | **destructive** |
 
 ## [audit](audit.md)
 
@@ -110,7 +110,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 
 | Operation | Title | Annotation |
 | --- | --- | --- |
-| [`debug.start`](debug.md#debugstart) | Start debugger | writes |
+| [`debug.start`](debug.md#debugstart) | Start debugger | **destructive** |
 | [`debug.list`](debug.md#debuglist) | Debug sessions | read-only |
 | [`debug.state`](debug.md#debugstate) | Debugger status | read-only |
 | [`debug.events`](debug.md#debugevents) | Debugger events | read-only |
@@ -118,7 +118,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`debug.threads`](debug.md#debugthreads) | Read threads | read-only |
 | [`debug.stack`](debug.md#debugstack) | Read call stack | read-only |
 | [`debug.variables`](debug.md#debugvariables) | Read variables | read-only |
-| [`debug.evaluate`](debug.md#debugevaluate) | Evaluate expression | writes |
+| [`debug.evaluate`](debug.md#debugevaluate) | Evaluate expression | **destructive** |
 | [`debug.control`](debug.md#debugcontrol) | Control debugger | writes |
 
 ## [demo](demo.md)
@@ -203,49 +203,49 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 
 | Operation | Title | Annotation |
 | --- | --- | --- |
-| [`ios.sdk_install`](ios.md#iossdk_install) | Import Apple SDK | writes |
-| [`ios.toolkit_install`](ios.md#iostoolkit_install) | Install iOS toolkit | writes |
-| [`ios.flutter_setup`](ios.md#iosflutter_setup) | Prepare Flutter for iOS | writes |
-| [`ios.flutter_build`](ios.md#iosflutter_build) | Build Flutter app for iOS | writes |
+| [`ios.sdk_install`](ios.md#iossdk_install) | Import Apple SDK | **destructive** |
+| [`ios.toolkit_install`](ios.md#iostoolkit_install) | Install iOS toolkit | **destructive** |
+| [`ios.flutter_setup`](ios.md#iosflutter_setup) | Prepare Flutter for iOS | **destructive** |
+| [`ios.flutter_build`](ios.md#iosflutter_build) | Build Flutter app for iOS | **destructive** |
 | [`ios.crash_symbolicate`](ios.md#ioscrash_symbolicate) | Read crash report | writes |
 | [`ios.ipa_inspect`](ios.md#iosipa_inspect) | Inspect iOS app | read-only |
-| [`ios.store_ship`](ios.md#iosstore_ship) | Prepare for App Store | writes |
+| [`ios.store_ship`](ios.md#iosstore_ship) | Prepare for App Store | **destructive** |
 | [`ios.doctor`](ios.md#iosdoctor) | Check iPhone development on Linux | read-only |
 | [`ios.prepare`](ios.md#iosprepare) | Set up iPhone connection | writes |
 | [`ios.device_status`](ios.md#iosdevice_status) | iPhone readiness | read-only |
-| [`ios.wda_prepare`](ios.md#ioswda_prepare) | Prepare iPhone control | writes |
+| [`ios.wda_prepare`](ios.md#ioswda_prepare) | Prepare iPhone control | **destructive** |
 | [`ios.apps`](ios.md#iosapps) | Show iPhone apps | read-only |
 | [`ios.app_files`](ios.md#iosapp_files) | iPhone app files | writes |
 | [`ios.record`](ios.md#iosrecord) | Record iPhone screen | writes |
 | [`ios.crash_reports`](ios.md#ioscrash_reports) | iPhone crash reports | writes |
 | [`ios.signing`](ios.md#iossigning) | iPhone signing overview | read-only |
-| [`ios.emulator.inspect`](ios.md#iosemulatorinspect) | Check iOS emulator | read-only |
-| [`ios.emulator.probe`](ios.md#iosemulatorprobe) | Examine iOS kernel boot | writes |
-| [`ios.emulator.exec`](ios.md#iosemulatorexec) | Run iOS guest command | writes |
+| [`ios.emulator.inspect`](ios.md#iosemulatorinspect) | Check iOS emulator | **destructive** |
+| [`ios.emulator.probe`](ios.md#iosemulatorprobe) | Examine iOS kernel boot | **destructive** |
+| [`ios.emulator.exec`](ios.md#iosemulatorexec) | Run iOS guest command | **destructive** |
 | [`ios.emulator.restore`](ios.md#iosemulatorrestore) | Restore virtual iOS system | **destructive** |
 | [`ios.emulator.usb_bridge`](ios.md#iosemulatorusb_bridge) | Start virtual iOS USB access | writes |
-| [`ios.emulator.paravirtual`](ios.md#iosemulatorparavirtual) | Start virtual iOS platform | writes |
+| [`ios.emulator.paravirtual`](ios.md#iosemulatorparavirtual) | Start virtual iOS platform | **destructive** |
 | [`ios.emulator.control`](ios.md#iosemulatorcontrol) | Operate running virtual iOS | writes |
-| [`ios.emulator.build_gpu_plugin`](ios.md#iosemulatorbuild_gpu_plugin) | Build iOS graphics compiler plugin | writes |
-| [`ios.emulator.prepare_userland`](ios.md#iosemulatorprepare_userland) | Import original iOS system | writes |
-| [`ios.emulator.prepare_restore`](ios.md#iosemulatorprepare_restore) | Prepare virtual iOS restore runtime | writes |
-| [`ios.emulator.build_guest_tools`](ios.md#iosemulatorbuild_guest_tools) | Build native iOS guest tools | writes |
-| [`ios.emulator.prepare_guest_tools`](ios.md#iosemulatorprepare_guest_tools) | Install native iOS guest tools | writes |
+| [`ios.emulator.build_gpu_plugin`](ios.md#iosemulatorbuild_gpu_plugin) | Build iOS graphics compiler plugin | **destructive** |
+| [`ios.emulator.prepare_userland`](ios.md#iosemulatorprepare_userland) | Import original iOS system | **destructive** |
+| [`ios.emulator.prepare_restore`](ios.md#iosemulatorprepare_restore) | Prepare virtual iOS restore runtime | **destructive** |
+| [`ios.emulator.build_guest_tools`](ios.md#iosemulatorbuild_guest_tools) | Build native iOS guest tools | **destructive** |
+| [`ios.emulator.prepare_guest_tools`](ios.md#iosemulatorprepare_guest_tools) | Install native iOS guest tools | **destructive** |
 | [`ios.emulator.guest`](ios.md#iosemulatorguest) | Control native iOS guest programs | writes |
 | [`ios.emulator.guest_result`](ios.md#iosemulatorguest_result) | Fetch result of an iOS guest job | read-only |
-| [`ios.emulator.prepare_cryptexes`](ios.md#iosemulatorprepare_cryptexes) | Install iOS cryptex files | writes |
+| [`ios.emulator.prepare_cryptexes`](ios.md#iosemulatorprepare_cryptexes) | Install iOS cryptex files | **destructive** |
 | [`ios.emulator.prepare_research`](ios.md#iosemulatorprepare_research) | Prepare iOS test system | writes |
 | [`ios.emulator.prepare_pmp`](ios.md#iosemulatorprepare_pmp) | Prepare PMP firmware | writes |
-| [`ios.emulator.inspect_pmp`](ios.md#iosemulatorinspect_pmp) | Check PMP execution | read-only |
-| [`ios.emulator.pmp`](ios.md#iosemulatorpmp) | Run PMP firmware | writes |
-| [`ios.emulator.research`](ios.md#iosemulatorresearch) | Start iOS test run | writes |
+| [`ios.emulator.inspect_pmp`](ios.md#iosemulatorinspect_pmp) | Check PMP execution | **destructive** |
+| [`ios.emulator.pmp`](ios.md#iosemulatorpmp) | Run PMP firmware | **destructive** |
+| [`ios.emulator.research`](ios.md#iosemulatorresearch) | Start iOS test run | **destructive** |
 | [`ios.emulator.report`](ios.md#iosemulatorreport) | Read iOS test run | read-only |
 | [`ios.emulator.memory`](ios.md#iosemulatormemory) | Read PMP memory | read-only |
 | [`ios.virtual.status`](ios.md#iosvirtualstatus) | Virtual iOS device: status | read-only |
 | [`ios.virtual.host_check`](ios.md#iosvirtualhost_check) | Check this machine for the virtual iOS device | read-only |
 | [`ios.virtual.doctor`](ios.md#iosvirtualdoctor) | Check the virtual iOS device | read-only |
-| [`ios.virtual.setup`](ios.md#iosvirtualsetup) | Set up the virtual iOS device | writes |
-| [`ios.virtual.configure`](ios.md#iosvirtualconfigure) | Set up virtual iOS device | writes |
+| [`ios.virtual.setup`](ios.md#iosvirtualsetup) | Set up the virtual iOS device | **destructive** |
+| [`ios.virtual.configure`](ios.md#iosvirtualconfigure) | Set up virtual iOS device | **destructive** |
 | [`ios.virtual.profiles`](ios.md#iosvirtualprofiles) | Profiles of virtual iOS device | read-only |
 | [`ios.virtual.apps`](ios.md#iosvirtualapps) | Apps of virtual iOS device | read-only |
 | [`ios.virtual.start`](ios.md#iosvirtualstart) | Start virtual iOS device | writes |
@@ -256,7 +256,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`ios.virtual.state_save`](ios.md#iosvirtualstate_save) | Save state of virtual iOS device | writes |
 | [`ios.virtual.state_delete`](ios.md#iosvirtualstate_delete) | Delete saved state of virtual iOS device | **destructive** |
 | [`ios.virtual.state_use`](ios.md#iosvirtualstate_use) | Start virtual iOS device from saved state | writes |
-| [`ios.virtual.deploy`](ios.md#iosvirtualdeploy) | Install app on running virtual iOS device | writes |
+| [`ios.virtual.deploy`](ios.md#iosvirtualdeploy) | Install app on running virtual iOS device | **destructive** |
 | [`ios.virtual.debug`](ios.md#iosvirtualdebug) | Debug process on virtual iOS device | writes |
 | [`ios.virtual.crash_reports`](ios.md#iosvirtualcrash_reports) | Save crash reports of virtual iOS device | writes |
 | [`ios.virtual.syslog`](ios.md#iosvirtualsyslog) | Log of virtual iOS device | read-only |
@@ -279,7 +279,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 
 | Operation | Title | Annotation |
 | --- | --- | --- |
-| [`play.prepare`](play.md#playprepare) | Prepare Google Play release | writes |
+| [`play.prepare`](play.md#playprepare) | Prepare Google Play release | **destructive** |
 | [`play.commit`](play.md#playcommit) | Commit Google Play change | **destructive** |
 | [`play.abort`](play.md#playabort) | Discard Google Play draft | **destructive** |
 
@@ -316,9 +316,9 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`profile.memory`](profile.md#profilememory) | Measure app memory | writes |
 | [`profile.usage`](profile.md#profileusage) | Measure CPU and battery use | writes |
 | [`profile.budget`](profile.md#profilebudget) | Check performance budget | writes |
-| [`profile.macrobenchmark`](profile.md#profilemacrobenchmark) | Run Macrobenchmark | writes |
+| [`profile.macrobenchmark`](profile.md#profilemacrobenchmark) | Run Macrobenchmark | **destructive** |
 | [`profile.benchmark_results`](profile.md#profilebenchmark_results) | Read Macrobenchmark results | read-only |
-| [`profile.baseline_profile`](profile.md#profilebaseline_profile) | Generate Baseline Profile | writes |
+| [`profile.baseline_profile`](profile.md#profilebaseline_profile) | Generate Baseline Profile | **destructive** |
 | [`profile.baseline_rules`](profile.md#profilebaseline_rules) | Read Baseline Profile rules | read-only |
 | [`profile.baseline_install`](profile.md#profilebaseline_install) | Install Baseline Profile | **destructive** |
 | [`profile.baseline_compare`](profile.md#profilebaseline_compare) | Compare startup with and without Baseline Profile | writes |
@@ -331,11 +331,11 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`project.configure`](project.md#projectconfigure) | Configure project | **destructive** |
 | [`project.create`](project.md#projectcreate) | Create project | writes |
 | [`project.plan`](project.md#projectplan) | View build plan | read-only |
-| [`project.execute`](project.md#projectexecute) | Start build / test | writes |
-| [`project.run`](project.md#projectrun) | Build & run on device | writes |
-| [`project.watch`](project.md#projectwatch) | Watch and rerun app | writes |
+| [`project.execute`](project.md#projectexecute) | Start build / test | **destructive** |
+| [`project.run`](project.md#projectrun) | Build & run on device | **destructive** |
+| [`project.watch`](project.md#projectwatch) | Watch and rerun app | **destructive** |
 | [`project.dependency_updates`](project.md#projectdependency_updates) | Check dependency updates | read-only |
-| [`project.analyze`](project.md#projectanalyze) | Analyze project code | read-only |
+| [`project.analyze`](project.md#projectanalyze) | Analyze project code | **destructive** |
 | [`project.import_xcode`](project.md#projectimport_xcode) | Import Xcode project | writes |
 | [`project.app`](project.md#projectapp) | Find built iOS app | read-only |
 
@@ -356,7 +356,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | Operation | Title | Annotation |
 | --- | --- | --- |
 | [`remote.list`](remote.md#remotelist) | Mac workspaces | read-only |
-| [`remote.configure`](remote.md#remoteconfigure) | Connect Mac | writes |
+| [`remote.configure`](remote.md#remoteconfigure) | Connect Mac | **destructive** |
 | [`remote.check`](remote.md#remotecheck) | Check Mac | read-only |
 | [`remote.sync`](remote.md#remotesync) | Transfer project to Mac | writes |
 | [`remote.run`](remote.md#remoterun) | Run on Mac | **destructive** |
@@ -402,7 +402,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | Operation | Title | Annotation |
 | --- | --- | --- |
 | [`settings.get`](settings.md#settingsget) | Settings | read-only |
-| [`settings.configure`](settings.md#settingsconfigure) | Set up toolchain | writes |
+| [`settings.configure`](settings.md#settingsconfigure) | Set up toolchain | **destructive** |
 
 ## [storage](storage.md)
 
@@ -415,10 +415,10 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | Operation | Title | Annotation |
 | --- | --- | --- |
 | [`swift.status`](swift.md#swiftstatus) | Swift toolchain | read-only |
-| [`swift.android_configure`](swift.md#swiftandroid_configure) | Connect Swift to the Android NDK | writes |
-| [`swift.sdk_install`](swift.md#swiftsdk_install) | Install Swift SDK | writes |
+| [`swift.android_configure`](swift.md#swiftandroid_configure) | Connect Swift to the Android NDK | **destructive** |
+| [`swift.sdk_install`](swift.md#swiftsdk_install) | Install Swift SDK | **destructive** |
 | [`swift.plan`](swift.md#swiftplan) | Plan Swift build | read-only |
-| [`swift.execute`](swift.md#swiftexecute) | Compile / test Swift | writes |
+| [`swift.execute`](swift.md#swiftexecute) | Compile / test Swift | **destructive** |
 
 ## [testing](testing.md)
 
@@ -438,7 +438,7 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`testing.history`](testing.md#testinghistory) | Test pass-rate history | writes |
 | [`testing.impact`](testing.md#testingimpact) | Select affected tests | writes |
 | [`testing.baselines`](testing.md#testingbaselines) | Review screenshot baselines | **destructive** |
-| [`testing.setup`](testing.md#testingsetup) | Set up Android text input | writes |
+| [`testing.setup`](testing.md#testingsetup) | Set up Android text input | **destructive** |
 | [`testing.instrumentation`](testing.md#testinginstrumentation) | Check Android text input | read-only |
 
 ## [update](update.md)
@@ -464,4 +464,4 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`workspace.save`](workspace.md#workspacesave) | Save workspace | writes |
 | [`workspace.remove`](workspace.md#workspaceremove) | Remove workspace | **destructive** |
 | [`workspace.context`](workspace.md#workspacecontext) | Load agent context | read-only |
-| [`workspace.execute`](workspace.md#workspaceexecute) | Run workspace | writes |
+| [`workspace.execute`](workspace.md#workspaceexecute) | Run workspace | **destructive** |

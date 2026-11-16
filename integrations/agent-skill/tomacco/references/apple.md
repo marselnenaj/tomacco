@@ -31,7 +31,7 @@ tomaccoctl call apple.project '{"remote":"<remote>","project":"<project>"}'
 
 ### apple.build
 
-Build native iOS app. writes.
+Build native iOS app. **destructive, ask first**.
 
 Synchronize an optional local project, then build the selected Xcode scheme on the Mac.
 
@@ -51,7 +51,7 @@ tomaccoctl call apple.build '{"remote":"<remote>","project":"<project>","scheme"
 
 ### apple.test
 
-Run XCTest / XCUITest. writes.
+Run XCTest / XCUITest. **destructive, ask first**.
 
 Run native XCTest/XCUITest and fetch the result bundle even when tests fail.
 
@@ -72,7 +72,7 @@ tomaccoctl call apple.test '{"remote":"<remote>","project":"<project>","scheme":
 
 ### apple.archive
 
-Create iOS archive. writes.
+Create iOS archive. **destructive, ask first**.
 
 Archive a native Xcode application and return the exact remote archive path.
 
@@ -92,7 +92,7 @@ tomaccoctl call apple.archive '{"remote":"<remote>","project":"<project>","schem
 
 ### apple.export
 
-Export and fetch IPA. writes.
+Export and fetch IPA. **destructive, ask first**.
 
 Export an existing xcarchive with a supplied ExportOptions.plist and download resulting IPAs.
 
@@ -158,7 +158,7 @@ tomaccoctl call apple.profile '{"remote":"<remote>","device":"<device>","process
 
 ### apple.store
 
-Upload App Store build. writes.
+Upload App Store build. **destructive, ask first**.
 
 Validate or upload an IPA with altool and an App Store Connect API key already present on the Mac.
 

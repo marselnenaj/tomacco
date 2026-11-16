@@ -10,7 +10,7 @@
 
 Import the SDK from an Apple Xcode archive you downloaded yourself, with xtool. Tomacco downloads nothing from Apple. Read Xcode's license first.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ tomaccoctl call ios.sdk_install '{"path":"<path>"}'
 
 Fetch the pinned commit of Joshua Warren's omarchy-apple-dev into Tomacco's data directory as a job. With toolchain:true, also run its install-toolchain.sh --mode full --user-only under a private HOME there: it builds a private xtool fork and helpers, and imports the Xcode archive you name in xcode_xip into a private SDK separate from ios.sdk_install. Never runs sudo or an AUR helper, never downloads from Apple, and leaves your own xtool, SDK and Swift alone. Read Xcode's license first.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ tomaccoctl call ios.toolkit_install
 
 Run the pinned omarchy-apple-dev flutter/setup.sh as a job, once per Flutter version: it downloads about 7 GB from Google's servers, builds gen_snapshot for iOS on Linux, and replaces that one file in your Flutter install, keeping the original beside it. UNTESTED in Tomacco.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 Takes no arguments.
 
@@ -58,7 +58,7 @@ tomaccoctl call ios.flutter_setup
 
 Build an unsigned Runner.ipa and Runner.app for arm64 iPhones on Linux with the pinned omarchy-apple-dev flutter/build.sh, as a durable job. Release mode only; plugins must ship a Package.swift. Dart defines appear in the job record, so pass no secrets. UNTESTED in Tomacco.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ tomaccoctl call ios.ipa_inspect '{"path":"<path>"}'
 
 Build an App Store IPA from an xtool project with the pinned omarchy-apple-dev ship.sh as a durable job, sign it, and validate it offline. Without a key it signs with a local TEST identity, which Apple rejects. upload:true sends the IPA to App Store Connect; it never submits for review. The .p8 stays in the owner-only file you name; the key and issuer IDs appear in the job record. A live upload has not been qualified.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -183,7 +183,7 @@ tomaccoctl call ios.device_status
 
 Download the pinned official WebDriverAgent device build, verify SHA-256 and extract it. With device set, xtool signs and installs it using an existing Apple login. Requires no Mac.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ tomaccoctl call ios.signing
 
 Inspect a local Darwin/SPTM restore-shell or Inferno kernel-probe engine and matching firmware. Prepared images are confined and hash-verified. Neither backend runs graphical iOS apps.
 
-Annotations: read-only, idempotent, closed world.
+Annotations: **destructive**, idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -312,7 +312,7 @@ tomaccoctl call ios.emulator.inspect '{"engine":"<engine>","firmware":"<firmware
 
 Run a disposable local iOS diagnostic job. Darwin/SPTM verifies actual restore-shell commands; Inferno captures kernel-start failure. Retains logs, registers and artifacts, cleans temporary resources. No full SpringBoard or graphical app runtime.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -336,7 +336,7 @@ tomaccoctl call ios.emulator.probe '{"engine":"<engine>","firmware":"<firmware>"
 
 Boot an isolated Darwin/SPTM iOS restore shell on Linux, execute a UTF-8 shell script, record actual output and exit status, and stop the guest. Requires prepared firmware; no macOS, persistent disk writes, SpringBoard, GUI apps or networking.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -403,7 +403,7 @@ tomaccoctl call ios.emulator.usb_bridge '{"job_id":"<job_id>"}'
 
 Run the vphone600/PCC platform directly on Linux as a bounded, exclusive, cancellable job. Requires an explicit local engine, prepared boot inputs and optional private virtual storage. Identical active requests reuse the job. ios.emulator.report separates guest evidence from process completion. An interactive session with guest control saves and stops itself shortly before its seconds limit, with the same flush and record as ios.emulator.control stop; if that is refused it is frozen at the limit.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -491,7 +491,7 @@ tomaccoctl call ios.emulator.control '{"job_id":"<job_id>"}'
 
 Cross-build the pinned open-source vphone GPU compiler plugin on Linux without an Apple SDK. Produces an ad-hoc-signed ARM64e dylib with its exact four-function ABI; retains source, licence, commands and output hash. Requires an ARM64e linker that implements authenticated-pointer relocations. Does not modify the original Apple GPU bundle or install code. Read progress and failures with ios.emulator.report.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -512,7 +512,7 @@ tomaccoctl call ios.emulator.build_gpu_plugin '{"source":"<source>","output":"<o
 
 Prepare the complete original iPhone/iPad OS and Cryptex asset set plus a matching original PCC GPU bundle on Linux. Verifies each component against its selected BuildManifest, retains independent copies and extracts the GPU in a networkless read-only Linux helper. Cancellable, exclusive, offline job; ios.emulator.report exposes progress and failures. Does not install or boot these images, alter authentication policy or generate tickets.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -543,7 +543,7 @@ tomaccoctl call ios.emulator.prepare_userland '{"firmware":"<firmware>","identit
 
 Create a separate PCC 23E5207q restore RAMdisk and trust cache with a bounded disk-format reopen adapter. Optional research_seal explicitly replaces authentication of TWO exact seal-metadata containers with SHA-384 pins; all other inputs use the original Image4 verifier. The default preserves authentication policy. Offline, durable, cancellable job; retains originals and records every modification. Does not sign Apple manifests.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -574,7 +574,7 @@ tomaccoctl call ios.emulator.prepare_restore '{"ramdisk":"<ramdisk>","trustcache
 
 Cross-build owned ARM64 inventory, LaunchServices control and optional UIKit diagnostic on Linux without an Apple SDK. Verifies signed code pages and adds explicit local platform grants for exactly these programs. Offline, durable job; inspect ios.emulator.report. Building does not establish guest execution or visible application scenes. With applications, developer app bundles are staged, signed and admitted beside the diagnostic.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -603,7 +603,7 @@ tomaccoctl call ios.emulator.build_guest_tools '{"trustcache":"<trustcache>","ou
 
 Revalidate the owned payload, take independent locked snapshots of root/auxiliary/SEP disks and install into unsealed Preboot using a networkless Linux helper. Optional previous_tools permits replacing an exactly matching old payload in the new disk copy, preserving the guest's initialized data. Enables the original monitor virtual ERM setting for launchd SupplementalPaths. Preserves other volumes and the original service cache. Does not activate iOS or boot the guest. Read progress/failures and boot_inputs through ios.emulator.report. development_device optionally configures the non-production virtual device for the original local iOS development activation path; its preparation receipt does not claim activation or scene readiness. previous_graphics explicitly upgrades an existing owned Preboot bundle only after verifying its closed directory, file modes and all previous hashes; the replacement is staged and verified before directory exchange. Unexpected contents and leftover transaction directories are refused.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -677,7 +677,7 @@ tomaccoctl call ios.emulator.guest_result '{"job_id":"<job_id>","request_id":"<r
 
 Copy a restored virtual disk and install both original iPhone Cryptex filesystems into Preboot. Rechecks original image digests and every copied file; preserves the sealed System. Optional kernel, boot_manifest and device_tree together prepare original ignition grafts and an explicit, version-pinned research kernel: local exact-byte Cryptex seal pins replace Apple authentication for these two objects only. Optional gpu_trustcache installs the PCC GPU bundle and source-built compiler/bridge with exact hash-pinned executable-mapping exceptions and explicit local platform grants. Optional installer_control permits only the exact original signed installer's otherwise-denied MIG 3404 query through its original kernel handler. Optional development_tools adds one mapping exception for its fully verified owned ARM64e library; requires both preceding options. Offline, durable, cancellable.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -747,7 +747,7 @@ tomaccoctl call ios.emulator.prepare_pmp '{"firmware":"<firmware>","manifest":"<
 
 Recheck PMP container, payload, executable and source manifest. Inspect isolated ARM64 execution and diagnostic capabilities. CPU family and RAM are explicit laboratory policy; not measured silicon state.
 
-Annotations: read-only, idempotent, closed world.
+Annotations: **destructive**, idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -769,7 +769,7 @@ tomaccoctl call ios.emulator.inspect_pmp '{"engine":"<engine>","firmware":"<firm
 
 Execute original PMP ARM64 instructions in isolated memory, optionally with the experimental ASC controller. Capture actual bus faults and CPU registers with bounded logs and cleanup. Shares admission with all iOS jobs. Firmware boot, power services and graphical iOS are not provided.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -792,7 +792,7 @@ tomaccoctl call ios.emulator.pmp '{"engine":"<engine>","firmware":"<firmware>"}'
 
 Boot a disposable copy of a prepared full-system iOS research image directly on Linux. Capture real platform observations, dedicated serial logs and boot pixels. Identical active requests reuse their job; conflicting iOS jobs are rejected. Completion speaks for those observations only, never SpringBoard or graphical apps.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -895,7 +895,7 @@ tomaccoctl call ios.virtual.doctor
 
 Walk the virtual iOS device's setup chain (docs/virtual-ios/setup.md) as one guided sequence. step plan (the default) reads which of the 17 stages are done from their outputs under work and the checkout's .tooling and writes nothing but work/inputs.json: stages lists each with stage, what, state (done, pending, partial when an earlier run stopped halfway, unknown when only the person can tell), detail, needs (arguments it still lacks), ask_first, why_ask, manual and the commands it would run; next is the first stage not done; inputs is tools/check_ios_inputs.py's check of the person's own files and host is ios.virtual.host_check. step run starts the next stage, or the one named by stage, as a durable job (or the operation it is, such as ios.emulator.prepare_userland) and returns it; a done stage is skipped without running anything. run refuses with ios_setup_out_of_order before an earlier stage is done, ios_setup_needs_input when the person's files are not given, ios_setup_inputs_invalid when they are the wrong ones, ios_setup_partial for a half-finished output (move it aside; nothing is deleted), ios_setup_confirm for stages that build for long or need the person's template until confirm is true, ios_setup_manual for the restore, which boots a guest and is run by hand from its commands, and ios_setup_needs_checkout for the engine without a source checkout. Nothing of Apple's is fetched: the restore images, decrypted, the public template and the IM4M stay the person's to supply.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -928,7 +928,7 @@ tomaccoctl call ios.virtual.setup '{"work":"<work>"}'
 
 Select the prepared profile directory used by ios.virtual.start and ios.virtual.stop. The directory must contain a format 1 profile.json (prepare and boot inputs, graphics bundle, engine, application, installs) and a state.json naming the last closed run. Both are validated; nothing is created or repaired. With model alone, the configured profile is kept and only the device model for the next start changes. add_application, remove_application and application change the profile's own app list and the app the start opens, in profile.json; clang names the clang 22 the start rebuilds guest tools with. With add_application and deploy, the app also goes onto the running phone at once (ios.virtual.deploy, in deploy_job). Choosing another directory is refused with ios_virtual_busy while a start or stop runs and with ios_virtual_running while the current profile's phone runs; each directory configured is remembered for ios.virtual.profiles.
 
-Annotations: writes, idempotent, closed world.
+Annotations: **destructive**, idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -1106,7 +1106,7 @@ tomaccoctl call ios.virtual.state_use '{"name":"<name>"}'
 
 One step from a built .app directory to the app on the running phone, without a reboot: inspect the bundle, sign a copy ad hoc, exchange spare entries of this boot's trust cache for its hashes while the guest is stopped for a moment, send it over the guest channel, name it to the signing adapter, install it through installd and open it. A durable job: follow job.logs, whose deploy events carry each step's seconds. When this run installed the same signed app before (the cdhash of the ad hoc signed copy, which seals every file of the bundle), nothing is trusted, sent or installed: the deploy event unchanged follows signed and the app is only opened; force installs it again. The profile lists the app afterwards, so the next start stages it. Refused with ios_virtual_not_running when the phone is off: use ios.virtual.configure add_application and start it. A boot has 512 spare entries and the adapter's table of the boot takes 32 apps, frameworks and extensions.
 
-Annotations: writes, not idempotent, closed world.
+Annotations: **destructive**, not idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

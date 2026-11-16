@@ -24,7 +24,7 @@ tomaccoctl call swift.status
 
 Run the installed Swift SDK's NDK setup script using the configured ANDROID_NDK_HOME. Required after SDK/NDK installation or relocation.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ tomaccoctl call swift.android_configure
 
 Install a Swift SDK from a local bundle or HTTPS URL with an explicit SHA-256 checksum.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ tomaccoctl call swift.plan '{"path":"<path>"}'
 
 Compile a Swift package to native code or run its Linux unit tests as a job.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

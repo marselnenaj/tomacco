@@ -24,7 +24,7 @@ tomaccoctl call settings.get
 
 Configure SDK, JDK and executable paths without installing or running them, how updates behave, how many heavy jobs run at once, and the agent policy.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

@@ -6,7 +6,7 @@
 
 ### play.prepare
 
-Prepare Google Play release. writes.
+Prepare Google Play release. **destructive, ask first**.
 
 Verify and upload an AAB, stage a track update and validate the edit. Returns a reviewable edit ID; does not commit it.
 

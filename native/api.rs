@@ -325,6 +325,84 @@ mod tests {
         assert!(hint("files.write", "idempotentHint"));
     }
     #[test]
+    fn operations_that_run_code_install_or_change_settings_are_destructive() {
+        // destructiveHint decides what no_destructive (the MCP default) refuses
+        // and what approval asks about, so it marks more than deleting data:
+        // running code on this computer or the Mac (builds, tests, tasks, the
+        // project's analysers, an engine or program an argument names),
+        // installing software or apps, changing the settings later operations
+        // follow (adb or SDK paths, the Mac, the virtual iPhone's profile) and
+        // uploading a release. Device input, screenshots and reading stay open.
+        let marked = |name: &str| {
+            let hints = &operation(name).unwrap()["annotations"];
+            hints["destructiveHint"] == true && hints["readOnlyHint"] == false
+        };
+        for name in [
+            "settings.configure",
+            "remote.configure",
+            "remote.run",
+            "project.configure",
+            "project.execute",
+            "project.run",
+            "project.watch",
+            "project.analyze",
+            "workspace.execute",
+            "swift.execute",
+            "swift.android_configure",
+            "swift.sdk_install",
+            "android.sdk_install",
+            "android.avd_setup",
+            "ios.sdk_install",
+            "ios.toolkit_install",
+            "ios.flutter_setup",
+            "ios.flutter_build",
+            "ios.store_ship",
+            "ios.wda_prepare",
+            "ios.virtual.deploy",
+            "ios.virtual.configure",
+            "ios.virtual.setup",
+            "testing.setup",
+            "profile.macrobenchmark",
+            "profile.baseline_profile",
+            "debug.start",
+            "debug.evaluate",
+            "apple.build",
+            "apple.test",
+            "apple.archive",
+            "apple.export",
+            "apple.store",
+            "play.prepare",
+            "device.install",
+            "update.apply",
+            "ios.emulator.inspect",
+            "ios.emulator.inspect_pmp",
+            "ios.emulator.probe",
+            "ios.emulator.exec",
+            "ios.emulator.paravirtual",
+            "ios.emulator.pmp",
+            "ios.emulator.research",
+            "ios.emulator.build_gpu_plugin",
+            "ios.emulator.build_guest_tools",
+            "ios.emulator.prepare_userland",
+            "ios.emulator.prepare_restore",
+            "ios.emulator.prepare_guest_tools",
+            "ios.emulator.prepare_cryptexes",
+        ] {
+            assert!(marked(name), "{name} must be marked destructive");
+        }
+        for name in [
+            "runtime.input",
+            "runtime.observe",
+            "android.input",
+            "screen.tap",
+            "device.screenshot",
+            "testing.action",
+            "android.launch",
+        ] {
+            assert!(!marked(name), "{name} is device input or observation");
+        }
+    }
+    #[test]
     fn validation_rejects_ambiguous_types_and_unsupported_arguments() {
         assert!(
             arguments(

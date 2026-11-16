@@ -13,12 +13,18 @@
 //! ```
 //!
 //! `full`, `no_destructive` and `read_only` always exist; a named policy may
-//! not reuse those names. Nothing configured means `full` for every caller,
-//! which is how Tomacco behaved before.
+//! not reuse those names. Nothing configured means `no_destructive` for an
+//! MCP agent (DEFAULT_MCP) and `full` for `tomaccoctl call`: an agent may read,
+//! look and use the devices, but running code, building, installing and
+//! changing settings take the person's explicit choice of a policy.
 use crate::core::*;
 use serde_json::{Value, json};
 
 pub const BUILT_IN: [&str; 3] = ["full", "no_destructive", "read_only"];
+/// The policy of an MCP agent that nothing names.
+pub const DEFAULT_MCP: &str = "no_destructive";
+/// The policy of `tomaccoctl call` that nothing names.
+pub const DEFAULT_CLI: &str = "full";
 const MODES: [&str; 3] = BUILT_IN;
 const TOP_KEYS: [&str; 7] = [
     "mcp", "cli", "clients", "policies", "approval", "limits", "audit",
@@ -141,7 +147,8 @@ impl Settings {
     }
     /// The name of the policy for a caller, and where it came from: the
     /// server's own choice (`--policy` or TOMACCO_POLICY), the client's entry,
-    /// the channel's default, or `full`.
+    /// the channel's default, or the built-in default: DEFAULT_MCP over MCP,
+    /// DEFAULT_CLI for `tomaccoctl call`.
     pub fn choose(&self, mcp: bool, client: &str, chosen: Option<&str>) -> (String, &'static str) {
         if let Some(name) = chosen.filter(|n| !n.is_empty()) {
             return (name.to_string(), "server");
@@ -153,7 +160,10 @@ impl Settings {
         }
         match self.0[if mcp { "mcp" } else { "cli" }].as_str() {
             Some(name) => (name.to_string(), "default"),
-            None => ("full".to_string(), "built_in"),
+            None => (
+                if mcp { DEFAULT_MCP } else { DEFAULT_CLI }.to_string(),
+                "built_in",
+            ),
         }
     }
     pub fn approval_enabled(&self) -> bool {
@@ -437,9 +447,19 @@ mod tests {
             settings.choose(false, "codex", None),
             ("read_only".into(), "default")
         );
+        // Nothing configured: an MCP agent may not run code, build, install
+        // or change settings; the person's own terminal keeps everything.
         assert_eq!(
             Settings::default().choose(true, "x", Some("")),
+            ("no_destructive".into(), "built_in")
+        );
+        assert_eq!(
+            Settings::default().choose(false, "x", None),
             ("full".into(), "built_in")
+        );
+        assert_eq!(
+            Settings(json!({"mcp":"full"})).choose(true, "x", None),
+            ("full".into(), "default")
         );
         assert_eq!(Settings::default().jobs_per_session(), 8);
         assert_eq!(Settings::default().inline_result_bytes(), 2048 * 1024);

@@ -10,7 +10,7 @@
 
 Start or reuse a persistent JDWP Android/JVM, native Android LLDB, or local LLDB Swift/native debug session. Android sessions exclusively own their device until disconnected.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ tomaccoctl call debug.variables '{"session":"<session>"}'
 
 LLDB evaluates expressions; JDWP resolves a local variable or dotted field path without executing target methods.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

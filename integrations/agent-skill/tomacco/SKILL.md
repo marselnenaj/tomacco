@@ -74,7 +74,7 @@ it with `result.read`. `workflow.run` runs up to 20 operations in order and foll
   license, so ask the person before each.
 - **Read the annotations.** Each operation is read-only, writes or is destructive; the references
   mark them. Read-only calls are always fine. Writes change state. **Destructive means
-  ask first**: say what will be lost and wait for a yes. That includes `device.install`,
+  ask first**: say what will be lost or run, and wait for a yes. That includes builds, settings, `device.install`,
   `files.write`, `storage.prune` with `apply`, `release.version`, `android.emulator` and `job.cancel`.
 - **Always ask before** publishing (`play.commit`, `ios.store_ship` or `apple.store` with `upload`),
   accepting a license (`android.sdk_install`), and any `ask_first` step. In `workflow.run` a

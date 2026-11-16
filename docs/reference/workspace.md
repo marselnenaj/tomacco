@@ -77,7 +77,7 @@ tomaccoctl call workspace.context '{"name":"<name>"}'
 
 Build, test, lint, run or execute the saved UI scenario using the shared native APIs.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

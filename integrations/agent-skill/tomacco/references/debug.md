@@ -6,7 +6,7 @@
 
 ### debug.start
 
-Start debugger. writes.
+Start debugger. **destructive, ask first**.
 
 Start or reuse a persistent JDWP Android/JVM, native Android LLDB, or local LLDB Swift/native debug session. Android sessions exclusively own their device until disconnected.
 
@@ -126,7 +126,7 @@ tomaccoctl call debug.variables '{"session":"<session>"}'
 
 ### debug.evaluate
 
-Evaluate expression. writes.
+Evaluate expression. **destructive, ask first**.
 
 LLDB evaluates expressions; JDWP resolves a local variable or dotted field path without executing target methods.
 

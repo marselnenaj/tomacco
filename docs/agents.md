@@ -380,9 +380,20 @@ tomaccoctl call handoff.complete '{"id":"HANDOFF_ID"}'
 
 ## Guardrails
 
-Every operation called through `tomaccoctl call` or `tomaccoctl mcp` passes a guard first. Nothing is configured
-by default, so an agent can do what the operations allow, as before. The person sets `agent_policy` from a terminal,
-with `settings.configure`; over MCP that call is refused, so an agent cannot loosen its own policy.
+Every operation called through `tomaccoctl call` or `tomaccoctl mcp` passes a guard first. With nothing configured,
+an MCP agent gets `no_destructive`: it reads, looks at screens and uses the devices, but running code (builds, tests,
+tasks, `project.analyze`, debuggers), installing (SDKs, toolkits, apps), changing settings (`settings.configure`,
+`remote.configure`, `ios.virtual.configure`) and uploading releases are refused with `policy_denied` until the person
+chooses a policy that allows them. `tomaccoctl call` gets `full`. The person sets `agent_policy` from a terminal, with
+`settings.configure`; over MCP that call is refused, so an agent cannot loosen its own policy. To give every MCP agent
+everything, as Tomacco 1.5 and earlier did:
+
+```sh
+tomaccoctl call settings.configure '{"agent_policy":{"mcp":"full"}}'
+```
+
+A server started with `tomaccoctl mcp --policy full`, or a client entry such as `"clients":{"codex":"full"}`, does the
+same for one agent. With `"approval":{"destructive":true}` such an agent asks at the desktop before each of these calls.
 
 ```sh
 tomaccoctl call settings.configure '{"agent_policy":{"mcp":"no_destructive","clients":{"codex":"read_only"},"policies":{"builds":{"mode":"no_destructive","allow":["project.","job.","device.list","capabilities"],"deny":["project.watch"],"write_roots":["/home/me/src"]}},"approval":{"destructive":true,"timeout_seconds":30},"limits":{"jobs_per_session":4,"inline_result_kib":1024}}}'
@@ -390,12 +401,14 @@ tomaccoctl call agent.policy '{"channel":"mcp","client":"codex"}'
 tomaccoctl call audit.list '{"channel":"mcp","limit":20}'
 ```
 
-- **Policy.** `full` allows everything, `no_destructive` refuses operations marked `destructiveHint`, and `read_only`
+- **Policy.** `full` allows everything, `no_destructive` refuses operations marked `destructiveHint` (those that delete
+  or overwrite data, run code, install, change settings or upload), and `read_only`
   allows only those marked `readOnlyHint`. `policies` defines named ones: a `mode` (one of the three), `allow` and `deny`
   lists of operation names, prefixes ending in a dot (`play.`) or `*`. A deny entry always wins; with an allow list,
   no other operation runs (the MCP resources, which only read, stay readable). The steps of `android.each` are checked like calls. An MCP server's policy is, in this order, the
   one `tomaccoctl mcp --policy NAME` or `TOMACCO_POLICY` names, the client's entry in `clients` (by the `clientInfo` name
-  it sends in `initialize`), `mcp`, then `full`; `tomaccoctl call` uses `TOMACCO_POLICY`, then `cli`. An unknown name
+  it sends in `initialize`), `mcp`, then `no_destructive`; `tomaccoctl call` uses `TOMACCO_POLICY`, then `cli`, then
+  `full`. An unknown name
   allows nothing. A refused call is `policy_denied`, before anything runs; `agent.policy` says what a caller gets.
 - **Write roots.** Under any policy but `full`, and a named one unless its `writes` is `anywhere`, a destination an
   operation takes (a screenshot, report, export, keystore, `files.write`'s project, `project.create`'s folder) must be

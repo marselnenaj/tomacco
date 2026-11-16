@@ -43,7 +43,7 @@ tomaccoctl call apple.project '{"remote":"<remote>","project":"<project>"}'
 
 Synchronize an optional local project, then build the selected Xcode scheme on the Mac.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ tomaccoctl call apple.build '{"remote":"<remote>","project":"<project>","scheme"
 
 Run native XCTest/XCUITest and fetch the result bundle even when tests fail.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ tomaccoctl call apple.test '{"remote":"<remote>","project":"<project>","scheme":
 
 Archive a native Xcode application and return the exact remote archive path.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ tomaccoctl call apple.archive '{"remote":"<remote>","project":"<project>","schem
 
 Export an existing xcarchive with a supplied ExportOptions.plist and download resulting IPAs.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ tomaccoctl call apple.profile '{"remote":"<remote>","device":"<device>","process
 
 Validate or upload an IPA with altool and an App Store Connect API key already present on the Mac.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
