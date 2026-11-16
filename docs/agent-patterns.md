@@ -144,21 +144,32 @@ status is not 0. Branch on `code`; show the user `message`; follow `remedy`. Rea
 ## Safe and destructive operations
 
 Every operation carries the four MCP annotations, and `tomaccoctl schema` shows them under
-`annotations`. Of the 296 operations, 108 are read-only and 29 are destructive.
+`annotations`. Of the 296 operations, 105 are read-only and 74 are destructive.
 
 | Annotation | What it means for an agent |
 | --- | --- |
 | `readOnlyHint: true` | Changes nothing. Call it freely: `capabilities`, `doctor`, `device.list`, `job.wait`, `project.inspect`. |
-| `destructiveHint: true` | May delete or overwrite data. Ask the user first, and say what will be lost. |
-| neither | Changes state without being marked as deleting data: builds, installs, emulator starts. Fine within the task the user gave. |
+| `destructiveHint: true` | May delete or overwrite data, runs code (builds, tests, tasks, debuggers), installs software or apps, changes settings or uploads. Ask the user first, and say what will be lost or run. An MCP agent without a policy that allows them gets `policy_denied`. |
+| neither | Changes state without running code or deleting data: device input, emulator starts, screenshots and reports. Fine within the task the user gave. |
 | `idempotentHint: true` | Repeating the call with the same arguments has no further effect, so a retry after a lost answer is safe. |
 | `openWorldHint: true` | Reaches devices, tools, files or the network outside Tomacco's own state. |
 
-The destructive ones are `catalog.remove`, `project.configure`, `job.cancel`, `storage.prune`,
-`device.install`, `device.app`, `device.reservation.takeover`, `android.each`, `android.avd_profile`, `android.emulator`,
-`remote.run`, `workspace.remove`, `files.write`, `release.version`, `release.notes`, `apple.simulator`,
-`apple.device`, `play.commit`, `play.abort`, `ios.emulator.restore`, `ios.virtual.cleanup`,
-`ios.virtual.state_delete`, `android.environment.preset.delete`, `android.avd_manage`, `testing.baselines`, `profile.baseline_install`, `update.apply`, `update.rollback` and `workflow.run`, which runs a destructive
+The destructive ones are `settings.configure`, `catalog.remove`, `project.configure`, `project.execute`,
+`project.run`, `project.watch`, `project.analyze`, `job.cancel`, `storage.prune`,
+`device.reservation.takeover`, `device.install`, `device.app`, `android.each`, `android.sdk_install`,
+`android.avd_profile`, `android.avd_manage`, `android.avd_setup`, `android.emulator`,
+`android.environment.preset.delete`, `ios.sdk_install`, `ios.toolkit_install`, `ios.flutter_setup`,
+`ios.flutter_build`, `ios.store_ship`, `swift.android_configure`, `swift.sdk_install`, `swift.execute`,
+`remote.configure`, `remote.run`, `testing.baselines`, `debug.start`, `debug.evaluate`,
+`profile.macrobenchmark`, `profile.baseline_profile`, `profile.baseline_install`, `workspace.remove`,
+`workspace.execute`, `files.write`, `release.version`, `release.notes`, `apple.build`, `apple.test`,
+`apple.archive`, `apple.export`, `apple.simulator`, `apple.device`, `apple.store`, `play.prepare`,
+`play.commit`, `play.abort`, `testing.setup`, `ios.wda_prepare`, `ios.emulator.inspect`, `ios.emulator.probe`,
+`ios.emulator.exec`, `ios.emulator.restore`, `ios.emulator.paravirtual`, `ios.emulator.build_gpu_plugin`,
+`ios.emulator.prepare_userland`, `ios.emulator.prepare_restore`, `ios.emulator.build_guest_tools`,
+`ios.emulator.prepare_guest_tools`, `ios.emulator.prepare_cryptexes`, `ios.emulator.inspect_pmp`,
+`ios.emulator.pmp`, `ios.emulator.research`, `ios.virtual.setup`, `ios.virtual.configure`,
+`ios.virtual.cleanup`, `ios.virtual.state_delete`, `ios.virtual.deploy`, `update.apply`, `update.rollback` and `workflow.run`, which runs a destructive
 step only when that step is confirmed. The [reference](reference/README.md) marks each.
 
 Two of them are dry runs unless told otherwise. Show the user what the dry run lists, and only

@@ -266,12 +266,12 @@ succeed, stops the rest: the answer is `workflow_step_failed` with every step so
 arguments are refused before the first step runs.
 
 ```sh
-tomaccoctl call workflow.run '{"steps":[{"operation":"project.execute","arguments":{"path":"/absolute/project","platform":"android","action":"build"}},{"operation":"job.get","arguments":{"job_id":{"from_step":0,"pointer":"/result/id"}}}]}'
+tomaccoctl call workflow.run '{"steps":[{"operation":"project.execute","confirm":true,"arguments":{"path":"/absolute/project","platform":"android","action":"build"}},{"operation":"job.get","arguments":{"job_id":{"from_step":0,"pointer":"/result/id"}}}]}'
 ```
 
 An argument value `{"from_step": N, "pointer": "/result/..."}` is replaced by that JSON pointer into
 step `N`'s record; for a followed job, `/result` is the finished job, so `/result/artifacts/0/path` is
-its first artifact. A destructive step, such as `device.install`, and one that publishes (`play.commit`, an
+its first artifact. A destructive step, such as a build or `device.install`, and one that publishes (`play.commit`, an
 upload with `ios.store_ship` or `apple.store`) runs only with `"confirm":true` on that step; without it
 nothing runs and the answer is `workflow_needs_confirmation`. Set it only after the
 person agreed. `timeout` (1800 seconds by default) covers the whole workflow; when it runs out, the

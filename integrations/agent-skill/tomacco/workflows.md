@@ -197,7 +197,7 @@ steps that need the person at the phone.
 ## Several steps in one call
 
 ```sh
-tomaccoctl call workflow.run '{"steps":[{"operation":"project.execute","arguments":{"path":"/absolute/MyApp","platform":"android","action":"build"}},{"operation":"job.get","arguments":{"job_id":{"from_step":0,"pointer":"/result/id"}}}]}'
+tomaccoctl call workflow.run '{"steps":[{"operation":"project.execute","confirm":true,"arguments":{"path":"/absolute/MyApp","platform":"android","action":"build"}},{"operation":"job.get","arguments":{"job_id":{"from_step":0,"pointer":"/result/id"}}}]}'
 ```
 
 ## When a call fails

@@ -82,6 +82,28 @@ class GuardTests(Isolated):
     def audit(self, **filters):
         return dispatch("audit.list", {"limit": 1000, **filters})["entries"]
 
+    def test_without_a_policy_an_mcp_agent_may_not_run_code_or_change_settings(self):
+        adb = self.root / "adb"
+        adb.write_text("#!/bin/sh\n")
+        adb.chmod(0o755)
+        project = self.project("app", {"check": ["touch", str(self.root / "ran")]})
+        session = self.mcp()
+        error, failed = session.call("settings.configure", {"executables": {"adb": str(adb)}})
+        self.assertTrue(failed)
+        self.assertEqual((error["code"], error["details"]["policy"], error["details"]["chosen_by"]),
+                         ("policy_denied", "no_destructive", "built_in"))
+        self.assertNotIn("executables", dispatch("settings.get", {}))
+        error, failed = session.call("project.execute", {"path": str(project), "action": "task", "task": "check"})
+        self.assertEqual(error["code"], "policy_denied")
+        self.assertFalse((self.root / "ran").exists())
+        # Reading and looking stay open; the person's terminal keeps everything.
+        _, failed = session.call("catalog.list", {"platform": "ios"})
+        self.assertFalse(failed)
+        policy, _ = session.call("agent.policy")
+        self.assertEqual((policy["policy"]["name"], policy["chosen_by"]), ("no_destructive", "built_in"))
+        dispatch("settings.configure", {"executables": {"adb": str(adb)}})
+        self.assertIn("executables", dispatch("settings.get", {}))
+
     def test_a_read_only_server_refuses_changes_and_says_why(self):
         adb = self.root / "adb"
         adb.write_text("#!/bin/sh\n")
@@ -212,7 +234,7 @@ class GuardTests(Isolated):
 
     def test_destructive_calls_wait_for_a_yes_at_the_desktop(self):
         project = self.project("app")
-        dispatch("settings.configure", {"agent_policy": {"approval": {"destructive": True, "timeout_seconds": 5}}})
+        dispatch("settings.configure", {"agent_policy": {"mcp": "full", "approval": {"destructive": True, "timeout_seconds": 5}}})
         session = self.mcp(client="writer")
         write = {"path": str(project), "file": "notes.txt", "text": "token=ghp_0123456789abcdefghijABCDEFGHIJ", "if_match": ""}
         # No desktop is open: the call runs, as without_desktop allows by default.
@@ -272,7 +294,7 @@ class GuardTests(Isolated):
         self.assertEqual(log.stat().st_size, size)
 
     def test_a_session_runs_a_limited_number_of_jobs_and_large_results_are_saved(self):
-        dispatch("settings.configure", {"agent_policy": {"limits": {"jobs_per_session": 1}}})
+        dispatch("settings.configure", {"agent_policy": {"mcp": "full", "limits": {"jobs_per_session": 1}}})
         session = self.mcp()
         slow = {"wait": [sys.executable, "-c", "import time; time.sleep(60)"]}
         first, failed = session.call("project.execute", {"path": str(self.project("one", slow)), "action": "task", "task": "wait"})

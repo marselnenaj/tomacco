@@ -793,7 +793,7 @@ for line in sys.stdin:
         self.tool('flutter', 'import sys\nprint("building", flush=True)\nsys.exit(1 if "fail" in open("mode").read() else 0)\n')
         (self.root / 'pubspec.yaml').write_text('flutter:\n'); (self.root / 'android').mkdir()
         (self.root / 'mode').write_text('pass')
-        build = {'operation': 'project.execute', 'arguments': {'path': str(self.root), 'platform': 'android', 'action': 'build'}}
+        build = {'operation': 'project.execute', 'confirm': True, 'arguments': {'path': str(self.root), 'platform': 'android', 'action': 'build'}}
         status = {'operation': 'job.get', 'arguments': {'job_id': {'from_step': 0, 'pointer': '/result/id'}}}
         done = dispatch('workflow.run', {'steps': [build, status], 'timeout': 60})
         self.assertTrue(done['ok'])
@@ -2207,7 +2207,8 @@ class AgentConversationTests(Isolated):
     def setUp(self):
         super().setUp()
         import queue
-        self.process = subprocess.Popen([binary(), "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        # The person chose to let this agent build: without a policy an MCP agent may not.
+        self.process = subprocess.Popen([binary(), "mcp", "--policy", "full"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True)
         self.inbox = queue.Queue()
         self.notifications = []
@@ -2297,7 +2298,7 @@ class AgentConversationTests(Isolated):
 
         # The same build and a look at its job in one call, then a failure the agent can act on.
         workflow = self.call("workflow.run", {"steps": [
-            {"operation": "project.execute", "arguments": {"path": str(project), "platform": "android", "action": "build"}},
+            {"operation": "project.execute", "confirm": True, "arguments": {"path": str(project), "platform": "android", "action": "build"}},
             {"operation": "job.get", "arguments": {"job_id": {"from_step": 0, "pointer": "/result/id"}}}]})
         self.assertFalse(workflow["isError"])
         self.assertEqual(workflow["structuredContent"]["steps"][1]["result"]["state"], "succeeded")
