@@ -6,6 +6,24 @@ operations and their JSON results.
 
 ## Unreleased
 
+### Security
+- **Safe MCP default.** Without an `agent_policy`, an MCP agent now gets `no_destructive` instead of `full`: it reads,
+  looks at screens and uses the devices, but running code, building, installing and changing settings need the
+  person's choice of a policy (`{"agent_policy":{"mcp":"full"}}` restores the old behaviour). `tomaccoctl call` keeps
+  `full`.
+- **Code that runs is destructive.** 45 operations that run code on this computer or the Mac, install software or apps,
+  change the settings later operations follow or upload a release are now marked `destructiveHint`, among them
+  `settings.configure`, `remote.configure`, `project.execute`, `project.run`, `project.watch`, `apple.build`,
+  `debug.start`, `ios.virtual.configure` and the iOS research operations that take an engine. `project.analyze`,
+  `ios.emulator.inspect` and `ios.emulator.inspect_pmp` run programs and are no longer read-only. MCP clients that ask
+  before destructive tools now ask for these; a `workflow.run` step with one needs `confirm`.
+- **AirPlay PIN.** The AirPlay receiver asks the iPhone for a four-digit PIN, new for each session and shown in the
+  desktop; an agent's `runtime.list` and `runtime.state` leave it out.
+- **Bluetooth pairing window.** The Bluetooth pointer and keyboard accept a new pairing for two minutes after the
+  start and after a mirror starts, no longer for as long as a phone mirrors, and are not discoverable outside them.
+- **Own loopback listeners.** The AirPlay video input and the virtual iPhone's lldb bridge accept connections from
+  your user only.
+
 ## 1.5.0 — 2026-11-08
 
 `tomaccoctl` now has one typed API of 296 operations.

@@ -43,13 +43,16 @@ Only the latest release gets fixes.
 ## An agent with Tomacco's tools
 
 A coding agent connected through `tomaccoctl mcp`, or one that runs `tomaccoctl call`, acts with your user's rights
-through every operation it is allowed. Without an [agent policy](docs/agents.md#guardrails), that is all of them.
-Concretely, it can:
+through every operation it is allowed. Without an [agent policy](docs/agents.md#guardrails), an MCP agent gets
+`no_destructive`: it may read, look at screens and use the devices (tap, type, launch an app), but not run code, build,
+install or change settings. `tomaccoctl call` gets `full`, since it runs as you in a terminal. With `full`, an
+agent can:
 
 - **Run code.** A build runs the project's own scripts (Gradle, npm, SwiftPM, CMake, a `tomacco.json` task), and
-  `project.configure` can add such a task. `settings.configure` can point a tool such as `adb` at any program, which
-  later operations run. `remote.run` runs a command on a Mac configured for SSH. None of these is marked destructive,
-  so `no_destructive` allows them; only `read_only` or an allow list stops them.
+  `project.configure` can add such a task. `project.analyze` runs the project's own analysers, `debug.start` and the
+  virtual iOS research operations run a program or engine an argument names. `settings.configure` can point a tool
+  such as `adb` at any program, which later operations run. `remote.run` runs a command on a Mac configured for SSH.
+  All of these are marked destructive, so `no_destructive` refuses them and approval asks about them.
 - **Write and read files.** Without write roots, `files.write` saves into any directory it names as a project, and
   screenshots, reports, exports and keystores go to any path you can write. `files.read`, `files.list` and
   `files.search` read any directory it names as a project; no guard limits reading.
@@ -80,13 +83,33 @@ What they do not cover:
 - **What code does once it runs.** A build, a test run or a task can do anything your user can. Write roots apply to
   the paths in an operation's arguments, not to the processes it starts.
 - **The annotations' judgement.** Approval and `no_destructive` follow `destructiveHint`, which marks operations that
-  delete or overwrite data. Running code, installing an app or publishing a release that is not marked destructive is
-  not asked about.
+  delete or overwrite data, run code on this computer or the Mac, install software or apps, change the settings later
+  operations follow, or upload a release. Changing a device's own state for a test (dark mode, a permission, the
+  display size) and device input are not marked; neither is writing a new screenshot, report or export inside the
+  write roots.
+- **Other accounts on this computer.** Device control and debugging go through ports on the loopback interface,
+  which every local account can reach: WebDriverAgent through `iproxy` for a USB iPhone, `adb forward` for a JDWP
+  debugger. Those listeners belong to `iproxy` and `adb`, which have no access check. Tomacco's own loopback
+  listeners, the AirPlay video input and the virtual iPhone's lldb bridge, accept only connections from your user.
+  The AirPlay PIN is on UxPlay's command line, which other local accounts can read. Do not share the computer with
+  accounts you do not trust while a phone is connected.
 - **The desktop as a witness.** Approval goes to the desktop's agent socket, which is owner-only; another process of
   your user could answer it in the desktop's place. Without a desktop open, a destructive call runs unless
   `without_desktop` is `deny`.
 - **Every secret.** Masking recognises known shapes. Tomacco never returns the contents of the secret files it takes
   as paths, but a file an agent reads with `files.read`, or a log line a tool prints in an unknown format, is not masked.
+
+## AirPlay and Bluetooth
+
+The AirPlay receiver (`runtime.start` with device `airplay`) asks every iPhone for a four-digit PIN before it may
+mirror. The PIN is new for each session and shown only in the desktop; `runtime.list` and `runtime.state` leave it out
+for an agent. Without it, any device on the same network could put a picture in front of an agent that reads the
+screen.
+
+The Bluetooth pointer and keyboard that control the mirrored iPhone accept a new pairing only for two minutes after
+the session starts and for two minutes after a phone starts to mirror; outside these windows the advertisement is not
+discoverable and every pairing is refused. Pairing is Bluetooth's Just Works, which does not protect against someone
+in radio range who pairs inside a window. A phone paired before connects again at any time.
 
 ## Checking a release
 
