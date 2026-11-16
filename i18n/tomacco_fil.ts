@@ -4124,6 +4124,10 @@ Ginagamit ng SSH ang iyong mga kasalukuyang key at ang kilalang host identity.</
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Nagsusulat ng isang .tar.gz sa computer na ito; walang ipinapadala</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Code ng AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

@@ -4134,6 +4134,10 @@ SSH uporablja vaše obstoječe ključe in znano identiteto gostitelja.</translat
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Zapiše eno datoteko .tar.gz v ta računalnik; nič se ne pošlje</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Koda AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

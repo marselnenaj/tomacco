@@ -4124,6 +4124,10 @@ SSH folosește cheile tale existente și identitatea cunoscută a gazdei.</trans
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Scrie un singur .tar.gz pe acest computer; nu se trimite nimic</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Cod AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

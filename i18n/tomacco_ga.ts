@@ -4124,6 +4124,10 @@ SSH uses your existing keys and the known host identity.</source>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Scríobhann sé .tar.gz amháin ar an ríomhaire seo; ní sheoltar aon rud</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Cód AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

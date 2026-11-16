@@ -4114,6 +4114,10 @@ SSH notar fyrirliggjandi lykla þína og þekkt auðkenni hýsils.</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Skrifar eina .tar.gz á þessa tölvu; ekkert er sent</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-kóði: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

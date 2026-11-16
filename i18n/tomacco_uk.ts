@@ -4124,6 +4124,10 @@ SSH використовує ваші наявні ключі та відому 
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Записує один файл .tar.gz на цьому комп’ютері; нічого не надсилається</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Код AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

@@ -177,7 +177,7 @@
   },
   "bluetooth_not_paired": {
     "cause": "The iPhone is not paired with Tomacco's Bluetooth pointer, or is not listening to it.",
-    "remedy": "While the iPhone mirrors to Tomacco, pair it under Settings > Bluetooth (it may show the computer's Bluetooth name), and turn on Settings > Accessibility > Touch > AssistiveTouch."
+    "remedy": "Within two minutes after the iPhone starts to mirror to Tomacco, pair it under Settings > Bluetooth (it may show the computer's Bluetooth name); to pair later, stop Screen Mirroring and choose Tomacco again. Turn on Settings > Accessibility > Touch > AssistiveTouch."
   },
   "budget_exceeded": {
     "cause": "Outside the performance budget: …",

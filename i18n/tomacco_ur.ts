@@ -4114,6 +4114,10 @@ SSH آپ کی موجودہ کیز اور معلوم ہوسٹ شناخت استع
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>اس کمپیوٹر پر ایک .tar.gz لکھتا ہے؛ کچھ بھی نہیں بھیجا جاتا</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay کوڈ: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

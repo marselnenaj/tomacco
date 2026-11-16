@@ -4174,6 +4174,10 @@ SSH uses your existing keys and the known host identity.</source>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>يكتب ملف .tar.gz واحدًا على هذا الكمبيوتر؛ ولا يُرسل أي شيء</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>رمز AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

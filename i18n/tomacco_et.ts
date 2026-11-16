@@ -4114,6 +4114,10 @@ SSH kasutab sinu olemasolevaid võtmeid ja teadaolevat hosti identiteeti.</trans
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Kirjutab sellesse arvutisse ühe .tar.gz-faili; midagi ei saadeta</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay kood: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

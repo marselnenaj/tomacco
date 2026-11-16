@@ -4104,6 +4104,10 @@ SSH ใช้คีย์ที่คุณมีอยู่และตัว�
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>เขียนไฟล์ .tar.gz หนึ่งไฟล์บนคอมพิวเตอร์เครื่องนี้ โดยไม่ส่งข้อมูลใดออกไป</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>รหัส AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

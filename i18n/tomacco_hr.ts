@@ -4124,6 +4124,10 @@ SSH koristi vaše postojeće ključeve i poznati identitet domaćina.</translati
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Zapisuje jednu .tar.gz datoteku na ovom računalu; ništa se ne šalje</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay kôd: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

@@ -4114,6 +4114,10 @@ SSH käyttää olemassa olevia avaimiasi ja tunnettua palvelimen identiteettiä.
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Kirjoittaa yhden .tar.gz-tiedoston tälle tietokoneelle; mitään ei lähetetä</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-koodi: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

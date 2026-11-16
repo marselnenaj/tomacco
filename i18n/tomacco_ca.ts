@@ -4114,6 +4114,10 @@ SSH fa servir les teves claus existents i la identitat coneguda de l&apos;amfitr
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Escriu un sol .tar.gz en aquest ordinador; no s&apos;envia res</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Codi d&apos;AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

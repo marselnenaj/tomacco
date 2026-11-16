@@ -4114,6 +4114,10 @@ SSH আপনার বিদ্যমান কী ও পরিচিত হ�
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>এই কম্পিউটারে একটি .tar.gz লেখে; কিছুই পাঠানো হয় না</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay কোড: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

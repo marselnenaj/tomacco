@@ -4134,6 +4134,10 @@ SSH gebruikt je bestaande sleutels en de bekende hostidentiteit.</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Schrijft één .tar.gz op deze computer; er wordt niets verzonden</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-code: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

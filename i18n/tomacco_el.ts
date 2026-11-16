@@ -4114,6 +4114,10 @@ SSH uses your existing keys and the known host identity.</source>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Γράφει ένα αρχείο .tar.gz σε αυτόν τον υπολογιστή· δεν αποστέλλεται τίποτα</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Κωδικός AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

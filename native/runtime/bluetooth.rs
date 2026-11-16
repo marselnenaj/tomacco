@@ -4,7 +4,10 @@
 //!
 //! BlueZ hosts the GATT application and the advertisement this module serves
 //! on the system bus. The phone pairs with "Tomacco" in its Bluetooth
-//! settings; it may do so only in the pairing window after the start.
+//! settings; it may do so only in a pairing window: after the start, or after
+//! a phone starts to mirror (which takes the receiver's AirPlay PIN). Outside
+//! it the advertisement is not discoverable and every pairing is refused; a
+//! phone paired before still connects.
 use super::*;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
@@ -17,8 +20,25 @@ const ADVERTISEMENT: &str = "/org/tomacco/hid/advertisement";
 const AGENT: &str = "/org/tomacco/hid/agent";
 /// The name the phone lists under Bluetooth.
 pub const NAME: &str = "Tomacco";
-/// How long after the start a new phone may pair.
+/// How long after the start, or after a mirror starts, a new phone may pair.
 const PAIRING_WINDOW: Duration = Duration::from_secs(120);
+
+/// Until when a new phone may pair. Closed, nothing pairs and the
+/// advertisement leaves out the discoverable flag.
+#[derive(Clone)]
+struct Window(Arc<Mutex<Instant>>);
+impl Window {
+    fn open_for(span: Duration) -> Window {
+        Window(Arc::new(Mutex::new(Instant::now() + span)))
+    }
+    fn is_open(&self) -> bool {
+        Instant::now() < *self.0.lock().unwrap()
+    }
+    /// Opens the window again for PAIRING_WINDOW from now.
+    fn reopen(&self) {
+        *self.0.lock().unwrap() = Instant::now() + PAIRING_WINDOW;
+    }
+}
 
 /// HID report descriptor: report 1 a three-button mouse with 16-bit relative
 /// X and Y and a wheel, report 2 a boot-style keyboard, report 3 consumer
@@ -177,7 +197,9 @@ impl Descriptor {
     }
 }
 
-struct Advertisement;
+struct Advertisement {
+    window: Window,
+}
 #[interface(name = "org.bluez.LEAdvertisement1")]
 impl Advertisement {
     fn release(&self) {}
@@ -198,18 +220,21 @@ impl Advertisement {
     fn local_name(&self) -> String {
         NAME.into()
     }
+    /// Discoverable only while pairing is open; a phone paired before still
+    /// finds and connects to the advertisement without the flag.
     #[zbus(property)]
     fn discoverable(&self) -> bool {
-        true
+        self.window.is_open()
     }
 }
 
 /// Just Works pairing while pairing is open: in the window after the start,
-/// or while a phone mirrors to this receiver, which a stranger cannot do
-/// unseen. Every request and answer goes to the session's Bluetooth log.
+/// or in the one after a phone starts to mirror to this receiver, which needs
+/// the session's AirPlay PIN. Not for as long as it mirrors: a stranger in
+/// radio range could pair then. Every request and answer goes to the
+/// session's Bluetooth log.
 struct Agent {
-    until: Instant,
-    open: Arc<AtomicBool>,
+    window: Window,
     log: PathBuf,
 }
 impl Agent {
@@ -224,7 +249,7 @@ impl Agent {
         }
     }
     fn allow(&self, request: &str, device: &OwnedObjectPath) -> fdo::Result<()> {
-        if Instant::now() < self.until || self.open.load(Ordering::Relaxed) {
+        if self.window.is_open() {
             self.note(&format!("{request} {}: accepted", device.as_str()));
             Ok(())
         } else {
@@ -233,7 +258,7 @@ impl Agent {
                 device.as_str()
             ));
             Err(fdo::Error::AccessDenied(
-                "Pair while the iPhone mirrors to Tomacco".into(),
+                "Pair within two minutes after the iPhone starts to mirror to Tomacco".into(),
             ))
         }
     }
@@ -283,8 +308,9 @@ pub struct Hid {
 }
 
 impl Hid {
-    /// Serves the device; `pairing` opens pairing beyond the first window,
-    /// and `log` receives the pairing requests.
+    /// Serves the device; `pairing` is whether a phone mirrors, and each
+    /// mirror that starts opens pairing for PAIRING_WINDOW. `log` receives the
+    /// pairing requests.
     pub fn start(pairing: Arc<AtomicBool>, log: PathBuf) -> Result<Hid> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
@@ -589,13 +615,21 @@ async fn serve(
             }
         }
     }
-    server.at(ADVERTISEMENT, Advertisement).await.map_err(bus)?;
+    let window = Window::open_for(PAIRING_WINDOW);
+    server
+        .at(
+            ADVERTISEMENT,
+            Advertisement {
+                window: window.clone(),
+            },
+        )
+        .await
+        .map_err(bus)?;
     server
         .at(
             AGENT,
             Agent {
-                until: Instant::now() + PAIRING_WINDOW,
-                open: pairing.clone(),
+                window: window.clone(),
                 log: log.clone(),
             },
         )
@@ -683,14 +717,16 @@ async fn serve(
         .map_err(bus)?;
     // BlueZ ends pairability after PairableTimeout, and then the kernel refuses
     // a phone before any agent hears of it. A mirror that starts makes the
-    // adapter pairable again, for that timeout.
+    // adapter pairable again, for that timeout, and opens the window.
     let watch = connection.clone();
     let at = adapter.clone();
     tokio::spawn(async move {
         let mut was = false;
+        let mut discoverable = true;
         loop {
             let now = pairing.load(Ordering::Relaxed);
             if now && !was {
+                window.reopen();
                 let set = watch
                     .call_method(
                         Some("org.bluez"),
@@ -710,6 +746,45 @@ async fn serve(
                 );
             }
             was = now;
+            // BlueZ reads the advertisement when it is registered: register it
+            // again when the window opens or closes, with or without the flag.
+            if window.is_open() != discoverable {
+                discoverable = window.is_open();
+                for method in ["UnregisterAdvertisement", "RegisterAdvertisement"] {
+                    let call = if method == "RegisterAdvertisement" {
+                        watch
+                            .call_method(
+                                Some("org.bluez"),
+                                at.as_str(),
+                                Some("org.bluez.LEAdvertisingManager1"),
+                                method,
+                                &(path(ADVERTISEMENT), HashMap::<&str, Variant>::new()),
+                            )
+                            .await
+                    } else {
+                        watch
+                            .call_method(
+                                Some("org.bluez"),
+                                at.as_str(),
+                                Some("org.bluez.LEAdvertisingManager1"),
+                                method,
+                                &(path(ADVERTISEMENT),),
+                            )
+                            .await
+                    };
+                    if let Err(e) = call {
+                        log_line(&log_path, &format!("{method}: {}", bus(e).message));
+                    }
+                }
+                log_line(
+                    &log_path,
+                    if discoverable {
+                        "pairing open: discoverable"
+                    } else {
+                        "pairing closed: not discoverable, pairing refused"
+                    },
+                );
+            }
             tokio::time::sleep(Duration::from_millis(500)).await;
         }
     });
@@ -780,6 +855,34 @@ mod tests {
             .count();
         let closes = REPORT_MAP.iter().filter(|b| **b == 0xC0).count();
         assert_eq!(opens, closes);
+    }
+    #[test]
+    fn pairing_is_refused_once_its_window_closes_and_a_mirror_start_reopens_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("bluetooth.log");
+        let device = path("/org/bluez/hci0/dev_00_11_22_33_44_55");
+        let window = Window::open_for(Duration::ZERO);
+        let agent = Agent {
+            window: window.clone(),
+            log: log.clone(),
+        };
+        let advertisement = Advertisement {
+            window: window.clone(),
+        };
+        // Closed: neither discoverable nor pairable, also while a phone mirrors.
+        assert!(!advertisement.discoverable());
+        assert!(agent.request_authorization(device.clone()).is_err());
+        assert!(agent.request_confirmation(device.clone(), 0).is_err());
+        // A mirror that starts opens it for the window.
+        window.reopen();
+        assert!(advertisement.discoverable());
+        assert!(agent.request_authorization(device.clone()).is_ok());
+        assert!(agent.request_confirmation(device.clone(), 0).is_ok());
+        // A PIN or passkey is never answered.
+        assert!(agent.request_pin_code(device.clone()).is_err());
+        let text = fs::read_to_string(&log).unwrap();
+        assert!(text.contains("refused, pairing is closed"), "{text}");
+        assert!(text.contains("accepted"), "{text}");
     }
     #[test]
     fn each_subscription_of_the_phone_is_counted() {

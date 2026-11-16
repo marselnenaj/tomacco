@@ -4124,6 +4124,10 @@ SSH používa vaše existujúce kľúče a známu identitu hostiteľa.</translat
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Zapíše jeden súbor .tar.gz na tomto počítači; nič sa neodosiela</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Kód AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

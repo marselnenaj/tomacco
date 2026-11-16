@@ -4144,6 +4144,10 @@ SSH использует ваши существующие ключи и изв�
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Записывает один файл .tar.gz на этом компьютере; ничего не отправляется</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Код AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

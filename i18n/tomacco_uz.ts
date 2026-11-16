@@ -4114,6 +4114,10 @@ SSH mavjud kalitlaringiz va maʼlum xost identifikatoridan foydalanadi.</transla
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Ushbu kompyuterga bitta .tar.gz yozadi; hech narsa yuborilmaydi</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay kodi: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

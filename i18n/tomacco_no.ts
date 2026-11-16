@@ -4114,6 +4114,10 @@ SSH bruker de eksisterende nøklene dine og den kjente vertsidentiteten.</transl
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Skriver én .tar.gz på denne datamaskinen; ingenting sendes</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-kode: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

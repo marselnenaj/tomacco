@@ -4126,6 +4126,10 @@ SSH bruger dine eksisterende nøgler og den kendte værtsidentitet.</translation
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Skriver én .tar.gz på denne computer; intet sendes</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-kode: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

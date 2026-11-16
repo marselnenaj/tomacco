@@ -4104,6 +4104,10 @@ SSH از کلیدهای موجود شما و هویت شناخته‌شدهٔ م
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>یک فایل .tar.gz روی همین رایانه می‌نویسد؛ چیزی ارسال نمی‌شود</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>کد AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

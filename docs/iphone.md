@@ -341,8 +341,10 @@ WebDriverAgent runs a gesture only as a whole.
 
    In the desktop, select the Wi-Fi receiver under Apple devices and choose **Start AirPlay**.
 
-4. On the iPhone, open Control Center, then **Screen Mirroring**, then **Tomacco**. The device
-   window opens by itself and closes when the phone stops mirroring.
+4. On the iPhone, open Control Center, then **Screen Mirroring**, then **Tomacco**, and enter the
+   AirPlay code the desktop shows. The code is new for each receiver session, so a device on the
+   same network cannot mirror without it; agents do not see it. The device window opens by itself
+   and closes when the phone stops mirroring.
 
 If the receiver is connected but a newly opened view has no picture, stop Screen Mirroring
 on the phone and choose Tomacco again. A new view needs a complete video start picture;
@@ -357,7 +359,10 @@ AirPlay carries no input. For that, the session serves a Bluetooth LE mouse and 
 
 1. Turn on Bluetooth on the computer.
 2. On the iPhone, turn on **Settings > Accessibility > Touch > AssistiveTouch**.
-3. While the phone mirrors, pair **Tomacco** in **Settings > Bluetooth**.
+3. Within two minutes after the phone starts to mirror, pair **Tomacco** in **Settings > Bluetooth**.
+   Pairing is open only then and in the two minutes after the receiver starts; outside them
+   **Tomacco** is not discoverable and a new pairing is refused. To pair later, stop Screen
+   Mirroring and choose Tomacco again. A phone paired before connects without this.
 
 The phone's pointer then sits where the mouse is over the picture: a click is a tap, and a drag
 with the button held is a swipe. Typed text goes through a US keyboard layout, Home sends

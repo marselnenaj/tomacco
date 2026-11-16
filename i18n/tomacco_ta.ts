@@ -4114,6 +4114,10 @@ SSH உங்கள் தற்போதுள்ள விசைகளைய�
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>இந்தக் கணினியில் ஒரு .tar.gz-ஐ எழுதும்; எதுவும் அனுப்பப்படாது</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay குறியீடு: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

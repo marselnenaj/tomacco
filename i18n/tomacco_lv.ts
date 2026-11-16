@@ -4124,6 +4124,10 @@ SSH izmanto jūsu esošās atslēgas un zināmo resursdatora identitāti.</trans
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Ieraksta vienu .tar.gz failu šajā datorā; nekas netiek nosūtīts</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay kods: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

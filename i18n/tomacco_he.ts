@@ -4114,6 +4114,10 @@ SSH משתמש במפתחות הקיימים שלכם ובזהות המארח ה
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>כותב קובץ .tar.gz אחד במחשב הזה; שום דבר לא נשלח</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>קוד AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>
