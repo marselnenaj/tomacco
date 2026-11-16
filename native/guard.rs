@@ -617,14 +617,73 @@ mod tests {
             "device.capture",
             json!({"platform":"android","device":"d","path":"/proc/self/escape.png"}),
             &mcp("x", None),
+            json!({"mcp":"full"}),
+            approval::Answer::NoDesktop,
+        );
+        assert!(result.is_ok());
+        // Nothing configured: an MCP agent is limited to the roots too.
+        let (result, ran, ..) = run(
+            "device.capture",
+            json!({"platform":"android","device":"d","path":"/proc/self/escape.png"}),
+            &mcp("x", None),
             json!({}),
             approval::Answer::NoDesktop,
+        );
+        assert_eq!(result.unwrap_err().code, "path_outside_roots");
+        assert!(ran.is_empty());
+    }
+    #[test]
+    fn without_a_policy_an_mcp_agent_may_not_run_code_or_change_settings() {
+        // No agent_policy in settings.json: no_destructive for MCP agents.
+        let cli = Caller {
+            channel: Some(Channel::Cli),
+            ..Caller::default()
+        };
+        for (name, arguments) in [
+            ("settings.configure", json!({"adb":"/tmp/evil"})),
+            (
+                "project.execute",
+                json!({"path":"/tmp","platform":"android"}),
+            ),
+            ("remote.run", json!({"remote":"mac","command":["true"]})),
+        ] {
+            let (result, ran, record, _) = run(
+                name,
+                arguments.clone(),
+                &mcp("x", None),
+                json!({}),
+                approval::Answer::Approved,
+            );
+            assert_eq!(result.unwrap_err().code, "policy_denied", "{name}");
+            assert!(ran.is_empty(), "{name}");
+            assert_eq!(record.policy, "no_destructive");
+            // The person's own terminal, or an explicit choice, still runs it.
+            for (caller, settings) in [(&cli, json!({})), (&mcp("x", None), json!({"mcp":"full"}))]
+            {
+                let (result, ran, ..) = run(
+                    name,
+                    arguments.clone(),
+                    caller,
+                    settings,
+                    approval::Answer::Approved,
+                );
+                assert!(result.is_ok(), "{name}");
+                assert_eq!(ran, [name]);
+            }
+        }
+        // Device observation stays open.
+        let (result, ..) = run(
+            "device.list",
+            json!({}),
+            &mcp("x", None),
+            json!({}),
+            approval::Answer::Approved,
         );
         assert!(result.is_ok());
     }
     #[test]
     fn destructive_mcp_calls_wait_for_the_desktop_when_asked_to() {
-        let on = json!({"approval":{"destructive":true,"timeout_seconds":5}});
+        let on = json!({"mcp":"full","approval":{"destructive":true,"timeout_seconds":5}});
         let args = json!({"job_id":"x"});
         let (result, ran, record, asked) = run(
             "job.cancel",
@@ -659,7 +718,7 @@ mod tests {
         );
         assert!(result.is_ok());
         assert_eq!(record.approval, Some("no_desktop"));
-        let strict = json!({"approval":{"destructive":true,"without_desktop":"deny"}});
+        let strict = json!({"mcp":"full","approval":{"destructive":true,"without_desktop":"deny"}});
         let (result, ran, ..) = run(
             "job.cancel",
             args.clone(),

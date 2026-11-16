@@ -274,7 +274,7 @@ mod tests {
         };
         let done = run_with(
             &json!({"timeout":60,"steps":[
-                {"operation":"project.execute","arguments":{"path":"/p","platform":"android"}},
+                {"operation":"project.execute","confirm":true,"arguments":{"path":"/p","platform":"android"}},
                 {"operation":"device.install","confirm":true,"arguments":{"platform":"android","device":"emulator-5554",
                     "paths":[{"from_step":0,"pointer":"/result/artifacts/0/path"}]}},
                 {"operation":"device.list"},
@@ -315,7 +315,7 @@ mod tests {
                     _ => Ok(json!({})),
                 }
             };
-        let build = json!({"operation":"project.execute","arguments":{"path":"/p"}});
+        let build = json!({"operation":"project.execute","confirm":true,"arguments":{"path":"/p"}});
         let list = json!({"operation":"device.list"});
         let error = run_with(&json!({"timeout":60,"steps":[build, list]}), dispatch).unwrap_err();
         assert_eq!(error.code, "workflow_step_failed");
@@ -334,7 +334,7 @@ mod tests {
             "tool_missing"
         );
         // A job not waited for counts as done when it starts.
-        let started = json!({"operation":"project.execute","wait":false,"arguments":{"path":"/p"}});
+        let started = json!({"operation":"project.execute","confirm":true,"wait":false,"arguments":{"path":"/p"}});
         let done = run_with(&json!({"timeout":60,"steps":[started]}), dispatch).unwrap();
         assert_eq!(done["steps"][0]["result"]["state"], "queued");
     }
@@ -386,7 +386,7 @@ mod tests {
             "invalid_argument"
         );
         let error = run_with(
-            &json!({"timeout":0,"steps":[{"operation":"project.execute","arguments":{"path":"/p"}}]}),
+            &json!({"timeout":0,"steps":[{"operation":"project.execute","confirm":true,"arguments":{"path":"/p"}}]}),
             dispatch,
         )
         .unwrap_err();
@@ -400,7 +400,7 @@ mod tests {
             }
         };
         let done = run_with(
-            &json!({"timeout":60,"steps":[{"operation":"project.run","arguments":{"path":"/p","platform":"android","device":"emulator-5554"}}]}),
+            &json!({"timeout":60,"steps":[{"operation":"project.run","confirm":true,"arguments":{"path":"/p","platform":"android","device":"emulator-5554"}}]}),
             up,
         )
         .unwrap();
