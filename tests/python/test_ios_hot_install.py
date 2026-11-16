@@ -166,6 +166,36 @@ class DebugBridgeTests(unittest.TestCase):
         for end in (debugger_end, guest, guest_end):
             end.close()
 
+    def test_only_this_users_processes_reach_the_debugger_port(self):
+        table = ("  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+                 "   0: 0100007F:9C40 0100007F:1F90 01 00000000:00000000 00:00000000 00000000  1000        0 1\n"
+                 "   1: 0100007F:9C41 0100007F:1F90 01 00000000:00000000 00:00000000 00000000  1001        0 2\n")
+        ours = ("127.0.0.1", 8080)
+        self.assertEqual(ios_debug_bridge.socket_owner(table, ("127.0.0.1", 40000), ours), 1000)
+        self.assertEqual(ios_debug_bridge.socket_owner(table, ("127.0.0.1", 40001), ours), 1001)
+        self.assertIsNone(ios_debug_bridge.socket_owner(table, ours, ("127.0.0.1", 40000)))
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(2)
+        try:
+            # Another account's connection is closed; the next one, this user's, is taken.
+            first = socket.create_connection(listener.getsockname())
+            second = socket.create_connection(listener.getsockname())
+            seen = []
+            with unittest.mock.patch.object(ios_debug_bridge, "from_this_user",
+                                            side_effect=lambda client: seen.append(client) or len(seen) > 1):
+                accepted = ios_debug_bridge.accept_own(listener, ios_debug_bridge.time.monotonic() + 5)
+            self.assertIs(accepted, seen[1])
+            self.assertEqual(first.recv(1), b"")
+            # A real loopback connection of this process is its own.
+            third = socket.create_connection(listener.getsockname())
+            own, _ = listener.accept()
+            self.assertTrue(ios_debug_bridge.from_this_user(own))
+            for end in (accepted, own, first, second, third):
+                end.close()
+        finally:
+            listener.close()
+
     def test_a_refused_guest_request_is_reported_with_its_reason(self):
         with tempfile.TemporaryDirectory() as directory:
             cli = Path(directory) / "cli"

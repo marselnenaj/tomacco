@@ -4104,6 +4104,10 @@ SSH는 기존 키와 알려진 호스트 ID를 사용합니다.</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>이 컴퓨터에 .tar.gz 파일 하나를 씁니다. 아무것도 전송되지 않습니다</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay 코드: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

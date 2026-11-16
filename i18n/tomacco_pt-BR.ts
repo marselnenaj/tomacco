@@ -4134,6 +4134,10 @@ O SSH usa suas chaves existentes e a identidade de host conhecida.</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Grava um único .tar.gz neste computador; nada é enviado</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Código do AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

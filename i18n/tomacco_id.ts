@@ -4104,6 +4104,10 @@ SSH memakai kunci Anda yang sudah ada dan identitas host yang dikenal.</translat
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Menulis satu .tar.gz di komputer ini; tidak ada yang dikirim</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Kode AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

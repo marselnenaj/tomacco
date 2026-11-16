@@ -4136,6 +4136,10 @@ SSH używa twoich istniejących kluczy i znanej tożsamości hosta.</translation
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Zapisuje jeden plik .tar.gz na tym komputerze; nic nie jest wysyłane</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Kod AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

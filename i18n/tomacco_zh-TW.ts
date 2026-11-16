@@ -4124,6 +4124,10 @@ SSH 使用你現有的金鑰和已知的主機身份。</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>在這台電腦上寫入一個 .tar.gz；不會傳送任何內容</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay 密碼：%1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

@@ -4126,6 +4126,10 @@ SSH använder dina befintliga nycklar och den kända värdidentiteten.</translat
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Skriver en .tar.gz på den här datorn; inget skickas</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-kod: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

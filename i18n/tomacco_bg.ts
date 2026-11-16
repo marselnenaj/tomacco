@@ -4114,6 +4114,10 @@ SSH използва вашите съществуващи ключове и п�
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Записва един .tar.gz на този компютър; нищо не се изпраща</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Код за AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

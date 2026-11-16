@@ -4104,6 +4104,10 @@ SSH dùng khóa hiện có của bạn và danh tính máy chủ đã biết.</t
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Ghi một tệp .tar.gz trên máy tính này; không gửi gì cả</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Mã AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

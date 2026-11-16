@@ -465,6 +465,15 @@ pub fn request(id: &str, operation: &str, args: &Value) -> Result {
     }
 }
 pub fn handle(op: &str, a: &Value) -> Result {
+    let mut result = sessions(op, a)?;
+    // The AirPlay PIN is for the person at the desktop; an agent's call
+    // (tomaccoctl mcp or call, not the desktop) gets the session without it.
+    if crate::guard::current().channel.is_some() {
+        airplay::without_pin(&mut result);
+    }
+    Ok(result)
+}
+fn sessions(op: &str, a: &Value) -> Result {
     let id = s(a, "session");
     match op {
         "runtime.start" => start(a),

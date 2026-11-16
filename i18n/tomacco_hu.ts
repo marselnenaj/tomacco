@@ -4104,6 +4104,10 @@ Az SSH a meglévő kulcsaidat és az ismert gazdagép-azonosítót használja.</
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Egyetlen .tar.gz fájlt ír erre a számítógépre; semmit sem küld el</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay-kód: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

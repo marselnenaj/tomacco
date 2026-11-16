@@ -4124,6 +4124,10 @@ SSH naudoja jūsų esamus raktus ir žinomą pagrindinio kompiuterio tapatybę.<
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Įrašo vieną .tar.gz failą šiame kompiuteryje; niekas nesiunčiama</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay kodas: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

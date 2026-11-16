@@ -64,13 +64,43 @@ const AUDIO_BACKLOG_MS: u64 = 100;
 const AUDIO_QUEUE: &str =
     "queue max-size-buffers=0 max-size-bytes=0 max-size-time=100000000 leaky=downstream";
 
+/// A new four-digit AirPlay PIN for one receiver session: the iPhone asks for
+/// it before it may mirror, so a stranger on the same network cannot put a
+/// picture in front of an agent that reads the screen. The desktop shows it.
+fn new_pin() -> Result<String> {
+    let mut bytes = [0u8; 4];
+    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    Ok(pin_from(u32::from_le_bytes(bytes)))
+}
+/// 1000 to 9999: UxPlay takes four digits, and one without a leading zero
+/// reads the same everywhere it is shown.
+fn pin_from(random: u32) -> String {
+    (1000 + random % 9000).to_string()
+}
+/// What runtime.list and runtime.state give an agent: the session without
+/// its AirPlay PIN, which is for the person at the desktop to type.
+pub fn without_pin(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.remove("pin");
+        }
+        Value::Array(items) => items.iter_mut().for_each(without_pin),
+        _ => {}
+    }
+}
+
 /// UxPlay's options after its path.
-fn uxplay_options(fps: u64, pipeline: &str, audio_sink: Option<&str>) -> Vec<String> {
+fn uxplay_options(fps: u64, pipeline: &str, audio_sink: Option<&str>, pin: &str) -> Vec<String> {
     let fps = fps.to_string();
     let mut options = argv(&[
         "-n",
         RECEIVER,
         "-nh",
+        // An iPhone must enter this PIN before it mirrors. Without -reg UxPlay
+        // remembers no client, and without -key its identity is new each
+        // start: every session asks again, with its own PIN.
+        "-pin",
+        pin,
         // The fixed ports a firewall rule can name: TCP 7000-7001, 7100, UDP 6000-6001, 7011.
         "-p",
         // With -vrtp UxPlay timestamps no video either way (video_renderer.c
@@ -131,16 +161,19 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
     // UxPlay buffers its log when it is not a terminal; line buffering lets the
     // session read who connected while the mirror runs.
     let mut command = argv(&[&tc::find("stdbuf")?, "-oL", "-eL", &tc::find("uxplay")?]);
-    command.extend(uxplay_options(fps, &pipeline, audio.as_deref()));
+    let pin = new_pin()?;
+    command.extend(uxplay_options(fps, &pipeline, audio.as_deref(), &pin));
     let process = spawn(&command, &log)?;
     // audio_backlog_ms is null when the person's UxPlay startup file picks the sink.
     shared.lock().unwrap().update(json!({"name":"iPhone (AirPlay)","transport":"wifi/airplay","codec":"h264","receiver":RECEIVER,"mirroring":false,"mac_required":false,
-        "audio_backlog_ms":audio.as_ref().map(|_| AUDIO_BACKLOG_MS)}))?;
+        "pin":pin,"audio_backlog_ms":audio.as_ref().map(|_| AUDIO_BACKLOG_MS)}))?;
     // The session ends when UxPlay does, with its own reason, such as ports
     // another receiver holds.
     let pid = process.0.id();
     let watched = shared.clone();
-    // Bluetooth pairing stays open while a phone mirrors here.
+    // Whether a phone mirrors here: each mirror that starts opens Bluetooth
+    // pairing for a short window (bluetooth::PAIRING_WINDOW), not for as long
+    // as it mirrors.
     let pairing = Arc::new(AtomicBool::new(false));
     let mirror_pairing = pairing.clone();
     let reason_log = log.clone();
@@ -201,6 +234,11 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
                 break;
             }
             let Ok(mut stream) = stream else { continue };
+            // Any account on this computer can reach a loopback port; only
+            // this user's UxPlay may put a picture into the session.
+            if !from_this_user(&stream) {
+                continue;
+            }
             let mut units = Units::default();
             let mut buffer = vec![0; 256 * 1024];
             loop {
@@ -237,6 +275,36 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
         _process: process,
         shared,
         control,
+    })
+}
+
+/// Whether the other end of a loopback TCP connection belongs to this user,
+/// as /proc/net/tcp says: the socket whose local address is the peer's and
+/// whose remote address is ours. Unknown is no.
+fn from_this_user(stream: &std::net::TcpStream) -> bool {
+    let (Ok(peer), Ok(local)) = (stream.peer_addr(), stream.local_addr()) else {
+        return false;
+    };
+    let table = fs::read_to_string("/proc/net/tcp").unwrap_or_default();
+    socket_owner(&table, peer, local) == Some(unsafe { libc::getuid() })
+}
+/// The uid of the IPv4 socket bound to `at` and connected to `to` in a
+/// /proc/net/tcp table.
+fn socket_owner(table: &str, at: std::net::SocketAddr, to: std::net::SocketAddr) -> Option<u32> {
+    let hex = |address: std::net::SocketAddr| match address {
+        std::net::SocketAddr::V4(v4) => Some(format!(
+            "{:08X}:{:04X}",
+            u32::from_le_bytes(v4.ip().octets()),
+            v4.port()
+        )),
+        std::net::SocketAddr::V6(_) => None,
+    };
+    let (at, to) = (hex(at)?, hex(to)?);
+    table.lines().skip(1).find_map(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        (fields.len() > 7 && fields[1] == at && fields[2] == to)
+            .then(|| fields[7].parse().ok())
+            .flatten()
     })
 }
 
@@ -418,7 +486,7 @@ fn flags(unit: &[u8]) -> (bool, bool) {
     }
 }
 
-const NOT_PAIRED: &str = "While the iPhone mirrors to Tomacco, pair it under Settings > Bluetooth and turn on Settings > Accessibility > Touch > AssistiveTouch";
+const NOT_PAIRED: &str = "Within two minutes after the iPhone starts to mirror to Tomacco, pair it under Settings > Bluetooth (to pair later, stop Screen Mirroring and choose Tomacco again), and turn on Settings > Accessibility > Touch > AssistiveTouch";
 
 impl Control {
     fn new(hid: Option<Box<dyn bluetooth::Link>>, unavailable: String) -> Control {
@@ -856,14 +924,68 @@ mod tests {
         );
         assert_eq!(audio_sink(Some("nh\nas pipewiresink\n")), None);
         assert_eq!(audio_sink(Some("-as 0\n")), None);
-        let options = uxplay_options(60, "PIPE", Some(&sink));
+        let options = uxplay_options(60, "PIPE", Some(&sink), "4821");
         let at = |o: &str| options.iter().position(|v| v == o).unwrap();
         assert_eq!(options[at("-as") + 1], sink);
         // Video stays unsynchronised and last; the other options are as before.
         assert_eq!(options[at("-vsync") + 1], "no");
         assert_eq!(&options[options.len() - 2..], ["-vrtp", "PIPE"]);
-        assert_eq!(&options[..4], ["-n", RECEIVER, "-nh", "-p"]);
-        assert!(!uxplay_options(60, "PIPE", None).contains(&"-as".to_string()));
+        assert_eq!(&options[..6], ["-n", RECEIVER, "-nh", "-pin", "4821", "-p"]);
+        assert!(!uxplay_options(60, "PIPE", None, "4821").contains(&"-as".to_string()));
+    }
+    #[test]
+    fn only_this_users_process_may_feed_the_video_socket() {
+        let table = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n\
+   0: 0100007F:9C40 0100007F:1F90 01 00000000:00000000 00:00000000 00000000  1000        0 1 1 0000000000000000 20 4 30 10 -1\n\
+   1: 0100007F:9C41 0100007F:1F90 01 00000000:00000000 00:00000000 00000000  1001        0 2 1 0000000000000000 20 4 30 10 -1\n";
+        let ours: std::net::SocketAddr = "127.0.0.1:8080".parse().unwrap();
+        let first: std::net::SocketAddr = "127.0.0.1:40000".parse().unwrap();
+        let second: std::net::SocketAddr = "127.0.0.1:40001".parse().unwrap();
+        assert_eq!(socket_owner(table, first, ours), Some(1000));
+        assert_eq!(socket_owner(table, second, ours), Some(1001));
+        assert_eq!(socket_owner(table, ours, first), None);
+        // A real loopback connection of this process is its own.
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (accepted, _) = listener.accept().unwrap();
+        assert!(from_this_user(&accepted));
+        drop(client);
+    }
+    #[test]
+    fn a_phone_needs_the_session_pin_to_mirror_and_an_agent_never_reads_it() {
+        // UxPlay never runs without a PIN, and remembers no client between
+        // sessions (no -reg, no fixed -key).
+        let options = uxplay_options(30, "PIPE", None, "1234");
+        let at = options.iter().position(|v| v == "-pin").unwrap();
+        assert_eq!(options[at + 1], "1234");
+        assert!(
+            !options
+                .iter()
+                .any(|o| o == "-reg" || o == "-key" || o == "-pw")
+        );
+        // Four digits without a leading zero, across the whole random range.
+        for random in [0, 1, 8999, 9000, 9999, u32::MAX] {
+            let pin = pin_from(random);
+            assert_eq!(pin.len(), 4, "{pin}");
+            assert!(
+                (1000..=9999).contains(&pin.parse::<u32>().unwrap()),
+                "{pin}"
+            );
+        }
+        let first = new_pin().unwrap();
+        assert!((1000..=9999).contains(&first.parse::<u32>().unwrap()));
+        // The desktop sees the PIN; runtime.list and runtime.state answers to
+        // an agent leave it out.
+        let mut sessions =
+            json!([{"session":"a","pin":"1234","receiver":"Tomacco"},{"session":"b"}]);
+        without_pin(&mut sessions);
+        assert_eq!(
+            sessions,
+            json!([{"session":"a","receiver":"Tomacco"},{"session":"b"}])
+        );
+        let mut one = json!({"session":"a","pin":"1234"});
+        without_pin(&mut one);
+        assert_eq!(one, json!({"session":"a"}));
     }
     #[test]
     fn the_byte_stream_is_cut_into_units_across_reads() {

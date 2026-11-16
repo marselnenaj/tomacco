@@ -4124,6 +4124,10 @@ SSH は既存の鍵と既知のホスト ID を使用します。</translation>
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>このコンピューターに .tar.gz を 1 つ書き出します。何も送信されません</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>AirPlay パスコード: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

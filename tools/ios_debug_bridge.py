@@ -8,6 +8,7 @@ holds the loopback listener and copies bytes both ways for one debugger session.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import selectors
 import socket
@@ -52,6 +53,42 @@ def pump(left, right, deadline=None):
     return counts[left], counts[right]
 
 
+def socket_owner(table, at, to):
+    """The uid of the IPv4 socket bound to `at` and connected to `to`, both
+    (host, port), in a /proc/net/tcp table; None when it has none."""
+    def hexed(address):
+        host, port = address
+        return "%08X:%04X" % (int.from_bytes(socket.inet_aton(host), "little"), port)
+    at, to = hexed(at), hexed(to)
+    for line in table.splitlines()[1:]:
+        fields = line.split()
+        if len(fields) > 7 and fields[1] == at and fields[2] == to:
+            return int(fields[7])
+    return None
+
+
+def from_this_user(client):
+    """Whether the other end of an accepted loopback connection is this user's.
+    Any account on this computer reaches a loopback port; unknown is no."""
+    try:
+        with open("/proc/net/tcp", encoding="ascii") as handle:
+            table = handle.read()
+        return socket_owner(table, client.getpeername(), client.getsockname()) == os.getuid()
+    except (OSError, ValueError):
+        return False
+
+
+def accept_own(listener, deadline):
+    """The first connection from this user's own processes; others are closed."""
+    while True:
+        listener.settimeout(max(0.1, deadline - time.monotonic()))
+        client, _ = listener.accept()
+        if from_this_user(client):
+            return client
+        client.close()
+        print(json.dumps({"event": "refused", "reason": "a connection from another account"}), flush=True)
+
+
 def guest_call(cli, job, operation, argument):
     done = subprocess.run([cli, "call", "ios.emulator.guest",
                            json.dumps({"job_id": job, "operation": operation, "argument": argument,
@@ -86,8 +123,7 @@ def main():
                           "helper_pid": response.get("helper_pid"),
                           "lldb": f"process connect connect://127.0.0.1:{port}"}), flush=True)
         # The guest helper waits two minutes for this connection.
-        listener.settimeout(110)
-        client, _ = listener.accept()
+        client = accept_own(listener, time.monotonic() + 110)
         guest = connect_port(args.socket, DEBUG_PORT, 15)
         to_guest, to_debugger = pump(client, guest, time.monotonic() + args.seconds)
         print(json.dumps({"event": "ended", "bytes_to_guest": to_guest, "bytes_to_debugger": to_debugger}), flush=True)

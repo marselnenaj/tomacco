@@ -4114,6 +4114,10 @@ SSH hutumia funguo zako zilizopo na utambulisho unaojulikana wa seva pangishi.</
         <source>Writes one .tar.gz on this computer; nothing is sent</source>
         <translation>Huandika faili moja ya .tar.gz kwenye kompyuta hii; hakuna kinachotumwa</translation>
     </message>
+    <message>
+        <source>AirPlay code: %1</source>
+        <translation>Msimbo wa AirPlay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>
