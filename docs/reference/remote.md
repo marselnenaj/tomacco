@@ -24,7 +24,7 @@ tomaccoctl call remote.list
 
 Configure an SSH host alias and absolute directory; authentication stays in SSH.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

@@ -10,7 +10,7 @@
 
 Verify and upload an AAB, stage a track update and validate the edit. Returns a reviewable edit ID; does not commit it.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

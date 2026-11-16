@@ -18,7 +18,7 @@ tomaccoctl call settings.get
 
 ### settings.configure
 
-Set up toolchain. writes, idempotent.
+Set up toolchain. **destructive, ask first**, idempotent.
 
 Configure SDK, JDK and executable paths without installing or running them, how updates behave, how many heavy jobs run at once, and the agent policy.
 

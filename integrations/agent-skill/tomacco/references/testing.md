@@ -255,7 +255,7 @@ tomaccoctl call testing.baselines
 
 ### testing.setup
 
-Set up Android text input. writes, idempotent.
+Set up Android text input. **destructive, ask first**, idempotent.
 
 Build and install the native Android instrumentation for Unicode text replacement. Returns a durable job.
 

@@ -91,7 +91,7 @@ tomaccoctl call project.plan '{"path":"<path>"}'
 
 Execute a build, tests, lint or named project task as a durable cancellable job. For a Flutter project, test and instrumented-test (flutter test integration_test -d device) also write the JSON reporter's output to build/tomacco, which testing.results reads. A test or instrumented-test job ends by writing build/tomacco/test-report.html (testing.report) and adding its results to the test history (testing.history), also when tests fail. For Gradle, coverage adds the coverage report tasks and managed_device runs the instrumented tests on a Gradle Managed Device, with shards to split them. An identical active request reuses its job; different work for the occupied project returns workspace_busy with the active job. Use job.send for Flutter Hot Reload.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ tomaccoctl call project.execute '{"path":"<path>"}'
 
 Build and deploy to a selected Android/iOS device. With device virtual-iphone, an xtool project is built with xtool dev build and installed and opened on the running virtual iPhone with ios.virtual.deploy, which skips the install when the signed app is unchanged; then, after crash_check_seconds, its crash reports are read, and a report that was not there before the deploy fails the job as crashed. The job writes build/tomacco/virtual_iphone_run.json in the project: state (launched, crashed, failed, or building when the build failed), build_seconds, deploy (job_id, seconds, unchanged, steps), pid and crash_check. Refused with ios_virtual_not_running when the phone is off. Flutter supports interactive hot reload via job.send. While a Flutter session runs, job.get's result.flutter has the app's VM service URI (vm_service_uri, and vm_service_http_uri for a browser) and, once Flutter reports them, devtools_uri, devtools_app_uri (DevTools opened on this app) and dtd_uri. An identical active request reuses its job; different work for the occupied project returns workspace_busy with the active job. Use job.send for Flutter Hot Reload.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ tomaccoctl call project.run '{"path":"<path>","platform":"android","device":"<de
 
 Watch a project's source files and, whenever they change and have stayed unchanged for debounce_ms, build, install and launch the app again with project.run, as a durable job; it also runs the app once at the start. Build output, dependency and tool directories (build, .gradle, .dart_tool, node_modules, Pods, .git and others) are ignored. For a Flutter project it starts one Flutter session and sends it Hot Reload on each change, starting a new session when that one has ended. Each cycle writes one line to the job's log: the files that changed and how the run ended; with device virtual-iphone (xtool projects) it gives the build and deploy seconds, whether the app was unchanged, its pid and the crash check, and the xtool output directory is ignored too. Cancel the job to stop watching; runs it started are cancelled with it.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ tomaccoctl call project.dependency_updates '{"path":"<path>"}'
 
 Run the static analysers a project already has and list their findings as issues with tool, file, line, column, severity (error, warning or info), code and message, as a job whose report.json also has totals per severity and passed (no errors and every analyser ran). A Dart or Flutter project runs dart analyze --format=json (Flutter's own bin/dart when no dart is configured); a JavaScript or TypeScript project runs eslint --format json and, with a tsconfig.json, tsc --noEmit from its node_modules/.bin. Installs and downloads nothing; changes no project file. The job fails only when no analyser produced a result.
 
-Annotations: read-only, idempotent, closed world.
+Annotations: **destructive**, idempotent, closed world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

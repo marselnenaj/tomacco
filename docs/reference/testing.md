@@ -341,7 +341,7 @@ tomaccoctl call testing.baselines
 
 Build and install the native Android instrumentation for Unicode text replacement. Returns a durable job.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

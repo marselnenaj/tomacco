@@ -18,7 +18,7 @@ tomaccoctl call swift.status
 
 ### swift.android_configure
 
-Connect Swift to the Android NDK. writes, idempotent.
+Connect Swift to the Android NDK. **destructive, ask first**, idempotent.
 
 Run the installed Swift SDK's NDK setup script using the configured ANDROID_NDK_HOME. Required after SDK/NDK installation or relocation.
 
@@ -30,7 +30,7 @@ tomaccoctl call swift.android_configure
 
 ### swift.sdk_install
 
-Install Swift SDK. writes, idempotent.
+Install Swift SDK. **destructive, ask first**, idempotent.
 
 Install a Swift SDK from a local bundle or HTTPS URL with an explicit SHA-256 checksum.
 
@@ -61,7 +61,7 @@ tomaccoctl call swift.plan '{"path":"<path>"}'
 
 ### swift.execute
 
-Compile / test Swift. writes.
+Compile / test Swift. **destructive, ask first**.
 
 Compile a Swift package to native code or run its Linux unit tests as a job.
 

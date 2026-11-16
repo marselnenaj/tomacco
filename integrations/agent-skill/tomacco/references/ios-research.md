@@ -6,7 +6,7 @@
 
 ### ios.emulator.inspect
 
-Check iOS emulator. read-only, idempotent.
+Check iOS emulator. **destructive, ask first**, idempotent.
 
 Inspect a local Darwin/SPTM restore-shell or Inferno kernel-probe engine and matching firmware. Prepared images are confined and hash-verified. Neither backend runs graphical iOS apps.
 
@@ -20,7 +20,7 @@ tomaccoctl call ios.emulator.inspect '{"engine":"<engine>","firmware":"<firmware
 
 ### ios.emulator.probe
 
-Examine iOS kernel boot. writes.
+Examine iOS kernel boot. **destructive, ask first**.
 
 Run a disposable local iOS diagnostic job. Darwin/SPTM verifies actual restore-shell commands; Inferno captures kernel-start failure. Retains logs, registers and artifacts, cleans temporary resources. No full SpringBoard or graphical app runtime.
 
@@ -38,7 +38,7 @@ tomaccoctl call ios.emulator.probe '{"engine":"<engine>","firmware":"<firmware>"
 
 ### ios.emulator.exec
 
-Run iOS guest command. writes.
+Run iOS guest command. **destructive, ask first**.
 
 Boot an isolated Darwin/SPTM iOS restore shell on Linux, execute a UTF-8 shell script, record actual output and exit status, and stop the guest. Requires prepared firmware; no macOS, persistent disk writes, SpringBoard, GUI apps or networking.
 
@@ -89,7 +89,7 @@ tomaccoctl call ios.emulator.usb_bridge '{"job_id":"<job_id>"}'
 
 ### ios.emulator.paravirtual
 
-Start virtual iOS platform. writes.
+Start virtual iOS platform. **destructive, ask first**.
 
 Run the vphone600/PCC platform directly on Linux as a bounded, exclusive, cancellable job. Requires an explicit local engine, prepared boot inputs and optional private virtual storage. Identical active requests reuse the job. ios.emulator.report separates guest evidence from process completion. An interactive session with guest control saves and stops itself shortly before its seconds limit, with the same flush and record as ios.emulator.control stop; if that is refused it is frozen at the limit.
 
@@ -169,7 +169,7 @@ tomaccoctl call ios.emulator.control '{"job_id":"<job_id>"}'
 
 ### ios.emulator.build_gpu_plugin
 
-Build iOS graphics compiler plugin. writes.
+Build iOS graphics compiler plugin. **destructive, ask first**.
 
 Cross-build the pinned open-source vphone GPU compiler plugin on Linux without an Apple SDK. Produces an ad-hoc-signed ARM64e dylib with its exact four-function ABI; retains source, licence, commands and output hash. Requires an ARM64e linker that implements authenticated-pointer relocations. Does not modify the original Apple GPU bundle or install code. Read progress and failures with ios.emulator.report.
 
@@ -186,7 +186,7 @@ tomaccoctl call ios.emulator.build_gpu_plugin '{"source":"<source>","output":"<o
 
 ### ios.emulator.prepare_userland
 
-Import original iOS system. writes.
+Import original iOS system. **destructive, ask first**.
 
 Prepare the complete original iPhone/iPad OS and Cryptex asset set plus a matching original PCC GPU bundle on Linux. Verifies each component against its selected BuildManifest, retains independent copies and extracts the GPU in a networkless read-only Linux helper. Cancellable, exclusive, offline job; ios.emulator.report exposes progress and failures. Does not install or boot these images, alter authentication policy or generate tickets.
 
@@ -211,7 +211,7 @@ tomaccoctl call ios.emulator.prepare_userland '{"firmware":"<firmware>","identit
 
 ### ios.emulator.prepare_restore
 
-Prepare virtual iOS restore runtime. writes.
+Prepare virtual iOS restore runtime. **destructive, ask first**.
 
 Create a separate PCC 23E5207q restore RAMdisk and trust cache with a bounded disk-format reopen adapter. Optional research_seal explicitly replaces authentication of TWO exact seal-metadata containers with SHA-384 pins; all other inputs use the original Image4 verifier. The default preserves authentication policy. Offline, durable, cancellable job; retains originals and records every modification. Does not sign Apple manifests.
 
@@ -231,7 +231,7 @@ tomaccoctl call ios.emulator.prepare_restore '{"ramdisk":"<ramdisk>","trustcache
 
 ### ios.emulator.build_guest_tools
 
-Build native iOS guest tools. writes.
+Build native iOS guest tools. **destructive, ask first**.
 
 Cross-build owned ARM64 inventory, LaunchServices control and optional UIKit diagnostic on Linux without an Apple SDK. Verifies signed code pages and adds explicit local platform grants for exactly these programs. Offline, durable job; inspect ios.emulator.report. Building does not establish guest execution or visible application scenes. With applications, developer app bundles are staged, signed and admitted beside the diagnostic.
 
@@ -254,7 +254,7 @@ tomaccoctl call ios.emulator.build_guest_tools '{"trustcache":"<trustcache>","ou
 
 ### ios.emulator.prepare_guest_tools
 
-Install native iOS guest tools. writes.
+Install native iOS guest tools. **destructive, ask first**.
 
 Revalidate the owned payload, take independent locked snapshots of root/auxiliary/SEP disks and install into unsealed Preboot using a networkless Linux helper. Optional previous_tools permits replacing an exactly matching old payload in the new disk copy, preserving the guest's initialized data. Enables the original monitor virtual ERM setting for launchd SupplementalPaths. Preserves other volumes and the original service cache. Does not activate iOS or boot the guest. Read progress/failures and boot_inputs through ios.emulator.report. development_device optionally configures the non-production virtual device for the original local iOS development activation path; its preparation receipt does not claim activation or scene readiness. previous_graphics explicitly upgrades an existing owned Preboot bundle only after verifying its closed directory, file modes and all previous hashes; the replacement is staged and verified before directory exchange. Unexpected contents and leftover transaction directories are refused.
 
@@ -316,7 +316,7 @@ tomaccoctl call ios.emulator.guest_result '{"job_id":"<job_id>","request_id":"<r
 
 ### ios.emulator.prepare_cryptexes
 
-Install iOS cryptex files. writes.
+Install iOS cryptex files. **destructive, ask first**.
 
 Copy a restored virtual disk and install both original iPhone Cryptex filesystems into Preboot. Rechecks original image digests and every copied file; preserves the sealed System. Optional kernel, boot_manifest and device_tree together prepare original ignition grafts and an explicit, version-pinned research kernel: local exact-byte Cryptex seal pins replace Apple authentication for these two objects only. Optional gpu_trustcache installs the PCC GPU bundle and source-built compiler/bridge with exact hash-pinned executable-mapping exceptions and explicit local platform grants. Optional installer_control permits only the exact original signed installer's otherwise-denied MIG 3404 query through its original kernel handler. Optional development_tools adds one mapping exception for its fully verified owned ARM64e library; requires both preceding options. Offline, durable, cancellable.
 
@@ -374,7 +374,7 @@ tomaccoctl call ios.emulator.prepare_pmp '{"firmware":"<firmware>","manifest":"<
 
 ### ios.emulator.inspect_pmp
 
-Check PMP execution. read-only, idempotent.
+Check PMP execution. **destructive, ask first**, idempotent.
 
 Recheck PMP container, payload, executable and source manifest. Inspect isolated ARM64 execution and diagnostic capabilities. CPU family and RAM are explicit laboratory policy; not measured silicon state.
 
@@ -392,7 +392,7 @@ tomaccoctl call ios.emulator.inspect_pmp '{"engine":"<engine>","firmware":"<firm
 
 ### ios.emulator.pmp
 
-Run PMP firmware. writes.
+Run PMP firmware. **destructive, ask first**.
 
 Execute original PMP ARM64 instructions in isolated memory, optionally with the experimental ASC controller. Capture actual bus faults and CPU registers with bounded logs and cleanup. Shares admission with all iOS jobs. Firmware boot, power services and graphical iOS are not provided.
 
@@ -411,7 +411,7 @@ tomaccoctl call ios.emulator.pmp '{"engine":"<engine>","firmware":"<firmware>"}'
 
 ### ios.emulator.research
 
-Start iOS test run. writes.
+Start iOS test run. **destructive, ask first**.
 
 Boot a disposable copy of a prepared full-system iOS research image directly on Linux. Capture real platform observations, dedicated serial logs and boot pixels. Identical active requests reuse their job; conflicting iOS jobs are rejected. Completion speaks for those observations only, never SpringBoard or graphical apps.
 

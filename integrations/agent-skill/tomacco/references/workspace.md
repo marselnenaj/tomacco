@@ -59,7 +59,7 @@ tomaccoctl call workspace.context '{"name":"<name>"}'
 
 ### workspace.execute
 
-Run workspace. writes.
+Run workspace. **destructive, ask first**.
 
 Build, test, lint, run or execute the saved UI scenario using the shared native APIs.
 

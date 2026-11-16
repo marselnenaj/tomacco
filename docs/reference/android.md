@@ -394,7 +394,7 @@ tomaccoctl call android.sdk_packages
 
 Install explicit SDK package IDs. License acceptance is opt-in.
 
-Annotations: writes, idempotent, open world.
+Annotations: **destructive**, idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
@@ -562,7 +562,7 @@ tomaccoctl call android.avd_plan '{"name":"<name>","system_image":"<system_image
 
 One job from image to running emulator: install the system image when it is missing, create the AVD, apply the profile and, with start, start it. The job's steps are the plan's steps and job.cancel stops it at any of them. A missing image is downloaded only when Google's SDK licence is already accepted or accept_licenses is true; otherwise the call answers sdk_license_required and nothing is downloaded or created. Blockers from android.avd_plan answer avd_setup_blocked.
 
-Annotations: writes, not idempotent, open world.
+Annotations: **destructive**, not idempotent, open world.
 
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |

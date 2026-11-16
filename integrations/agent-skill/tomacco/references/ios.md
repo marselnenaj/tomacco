@@ -6,7 +6,7 @@
 
 ### ios.sdk_install
 
-Import Apple SDK. writes, idempotent.
+Import Apple SDK. **destructive, ask first**, idempotent.
 
 Import the SDK from an Apple Xcode archive you downloaded yourself, with xtool. Tomacco downloads nothing from Apple. Read Xcode's license first.
 
@@ -19,7 +19,7 @@ tomaccoctl call ios.sdk_install '{"path":"<path>"}'
 
 ### ios.toolkit_install
 
-Install iOS toolkit. writes.
+Install iOS toolkit. **destructive, ask first**.
 
 Fetch the pinned commit of Joshua Warren's omarchy-apple-dev into Tomacco's data directory as a job. With toolchain:true, also run its install-toolchain.sh --mode full --user-only under a private HOME there: it builds a private xtool fork and helpers, and imports the Xcode archive you name in xcode_xip into a private SDK separate from ios.sdk_install. Never runs sudo or an AUR helper, never downloads from Apple, and leaves your own xtool, SDK and Swift alone. Read Xcode's license first.
 
@@ -32,7 +32,7 @@ tomaccoctl call ios.toolkit_install
 
 ### ios.flutter_setup
 
-Prepare Flutter for iOS. writes.
+Prepare Flutter for iOS. **destructive, ask first**.
 
 Run the pinned omarchy-apple-dev flutter/setup.sh as a job, once per Flutter version: it downloads about 7 GB from Google's servers, builds gen_snapshot for iOS on Linux, and replaces that one file in your Flutter install, keeping the original beside it. UNTESTED in Tomacco.
 
@@ -44,7 +44,7 @@ tomaccoctl call ios.flutter_setup
 
 ### ios.flutter_build
 
-Build Flutter app for iOS. writes.
+Build Flutter app for iOS. **destructive, ask first**.
 
 Build an unsigned Runner.ipa and Runner.app for arm64 iPhones on Linux with the pinned omarchy-apple-dev flutter/build.sh, as a durable job. Release mode only; plugins must ship a Package.swift. Dart defines appear in the job record, so pass no secrets. UNTESTED in Tomacco.
 
@@ -86,7 +86,7 @@ tomaccoctl call ios.ipa_inspect '{"path":"<path>"}'
 
 ### ios.store_ship
 
-Prepare for App Store. writes.
+Prepare for App Store. **destructive, ask first**.
 
 Build an App Store IPA from an xtool project with the pinned omarchy-apple-dev ship.sh as a durable job, sign it, and validate it offline. Without a key it signs with a local TEST identity, which Apple rejects. upload:true sends the IPA to App Store Connect; it never submits for review. The .p8 stays in the owner-only file you name; the key and issuer IDs appear in the job record. A live upload has not been qualified.
 
@@ -141,7 +141,7 @@ tomaccoctl call ios.device_status
 
 ### ios.wda_prepare
 
-Prepare iPhone control. writes, idempotent.
+Prepare iPhone control. **destructive, ask first**, idempotent.
 
 Download the pinned official WebDriverAgent device build, verify SHA-256 and extract it. With device set, xtool signs and installs it using an existing Apple login. Requires no Mac.
 
