@@ -1030,6 +1030,10 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         QVERIFY(home->property("tip").toString().endsWith(" · Ctrl+Shift+H"));
         QVERIFY(back->property("tip").toString().endsWith(" · Ctrl+Shift+B"));
         QVERIFY(!toast->isVisible());
+        // Back has just appeared: the rail's ColumnLayout places it on its next polish, so
+        // until then Back can still cover Home. Click only once the two are apart.
+        const auto inScene=[](QQuickItem *item){return item->mapRectToScene(item->boundingRect());};
+        QTRY_VERIFY(!inScene(home).intersects(inScene(back)));
         const auto press=[&](QQuickItem *button){QTest::mouseClick(floating,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());};
         // Home without the phone paired: the floating window says what to do,
         // while the main window it would otherwise only appear in is away.
