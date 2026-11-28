@@ -1038,6 +1038,9 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         QTRY_VERIFY(toast->isVisible());QVERIFY(view->property("failed").toBool());
         const auto said=toastText->property("text").toString();
         QVERIFY2(said.contains("“Tomacco”") && said.contains("Bluetooth settings") && said.contains("AssistiveTouch"),qPrintable(said));
+        // Gone by itself, the same failure on the next press shows again.
+        floating->setProperty("toastShown",false);QVERIFY(!toast->isVisible());QCOMPARE(view->property("notice").toString(),said);
+        press(home);QTRY_COMPARE(keys.size(),2);QTRY_VERIFY(toast->isVisible());QCOMPARE(toastText->property("text").toString(),said);
         const auto out=qEnvironmentVariable("TOMACCO_UI_CAPTURES");
         const auto grab=[&](const QString &name){if(out.isEmpty())return;QVERIFY(QDir().mkpath(out));QTest::qWait(150);QVERIFY(floating->grabWindow().save(out+"/"+name+".png"));};
         grab("interface-detached-notice");
@@ -1082,6 +1085,10 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         auto unknown=mirror;unknown.remove("input_capabilities");unknown.remove("bluetooth");
         view->setProperty("live",unknown);
         QTRY_VERIFY(rotate->isVisible());QVERIFY(home->isVisible());QVERIFY(!back->isVisible());
+        // The next runtime.list brings them, and the rail follows.
+        view->setProperty("requests",QVariantMap{{"-510",QVariantMap{{"op","runtime.list"},{"quiet",true}}}});
+        control->apiFinished(-510,"runtime.list",QVariantMap{{"ok",true},{"result",QVariantList{mirror}}});
+        QTRY_VERIFY(!rotate->isVisible());QVERIFY(back->isVisible());
         QVERIFY2(qmlErrors.isEmpty(),qPrintable(qmlErrors.join('\n')));
     }
     void airplay_has_a_waiting_state_and_restarts_only_after_the_old_receiver_ends() {
