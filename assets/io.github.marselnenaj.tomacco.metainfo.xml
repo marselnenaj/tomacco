@@ -58,6 +58,17 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6.0" date="2026-11-28">
+      <description>
+        <p>Easier control of an iPhone mirrored over AirPlay, an AirPlay PIN and a safe default policy for MCP agents.</p>
+        <ul>
+          <li>The device window shows only the buttons that work for the session, and its own notices.</li>
+          <li>Swipes paced the way iOS reads them, keys for Home, Back, the App Switcher, Control Center and Notification Center, and typing with the phone's keyboard layout; not yet hardware-qualified.</li>
+          <li>A new AirPlay PIN for each session and a two-minute Bluetooth pairing window.</li>
+          <li>Without a policy, an MCP agent no longer runs code, builds or installs.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-11-08">
       <description>
         <p>One shared desktop and agent workflow, with 50 complete translation catalogs, adaptive phone layouts and 296 typed operations.</p>

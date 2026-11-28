@@ -225,8 +225,8 @@ scroll iOS) and its keys for Home, the App Switcher, Control Center, Notificatio
 Spotlight are followed too. `native/runtime/bluetooth.rs`, `native/runtime/airplay.rs` and
 `src/nativeview.cpp` follow those findings, its timings and the layout of its absolute pointer
 report, and cite them where they use them; the code is Tomacco's own, partly by way of
-[Oma iPhone](https://github.com/marselnenaj/oma-iphone), which started from Tomacco's
-receiver and has the same author.
+Oma iPhone, an Omarchy plugin that started from Tomacco's receiver and has the same
+author.
 
 The register definitions of [Asahi Linux's m1n1](https://github.com/AsahiLinux/m1n1)
 (MIT) are the published reference for the DART and ASC models in
