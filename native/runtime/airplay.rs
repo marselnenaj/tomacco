@@ -1632,6 +1632,33 @@ mod tests {
     }
 
     #[test]
+    fn the_new_inputs_pass_the_runtime_input_schema() {
+        let session = "0123456789abcdef0123456789abcdef";
+        for input in [
+            json!({"action":"touch","phase":"down","x":0.5,"y":0.998,"t":1234.5,"width":1179,"height":2556}),
+            json!({"action":"swipe","x":0.002,"y":0.5,"x2":0.6,"y2":0.5,"duration":0.25,"hold":0.6,"rest":0.15}),
+            json!({"action":"scancode","code":21,"modifiers":0x40}),
+            json!({"action":"key","key":"back"}),
+            json!({"action":"key","key":"app_switcher"}),
+            json!({"action":"key","key":"control_center"}),
+            json!({"action":"key","key":"notifications"}),
+            json!({"action":"key","key":"spotlight"}),
+        ] {
+            let mut a = input.clone();
+            a["session"] = json!(session);
+            crate::api::arguments("runtime.input", &a)
+                .unwrap_or_else(|e| panic!("{input}: {}", e.message));
+            field::check(&a).unwrap();
+        }
+        // Out of range stays refused.
+        let refused = json!({"session":session,"action":"scancode","code":4096});
+        assert!(crate::api::arguments("runtime.input", &refused).is_err());
+        let refused =
+            json!({"session":session,"action":"swipe","x":0,"y":0,"x2":1,"y2":1,"rest":3});
+        assert!(crate::api::arguments("runtime.input", &refused).is_err());
+    }
+
+    #[test]
     fn without_bluetooth_no_input_is_advertised() {
         let none = capabilities(false);
         assert_eq!(none["live_touch"], false);

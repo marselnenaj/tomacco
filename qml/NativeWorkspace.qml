@@ -430,6 +430,9 @@ Rectangle {
     // An input the phone did not take, in the words of this window: the
     // runtime's own message stays for agents.
     function inputFailed(message,code) {
+        // The same failure again, such as a second press of Home, is news
+        // again: cleared first, it shows once more where it had gone away.
+        notice=""
         notice=code==="bluetooth_not_paired"?qsTr("To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility > Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again."):message
         failed=true
     }
