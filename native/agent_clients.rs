@@ -2394,17 +2394,17 @@ pub mod yaml {
         let inner = " ".repeat(field);
         let mut command_set = false;
         let mut args_set = false;
-        for index in entry.start + 1..entry.end {
-            if indent_of(&view.lines[index]) != field {
+        for line in &mut view.lines[entry.start + 1..entry.end] {
+            if indent_of(line) != field {
                 continue;
             }
-            match key_value(&view.lines[index]).map(|(key, _)| key) {
+            match key_value(line).map(|(key, _)| key) {
                 Some(key) if key == "command" => {
-                    view.lines[index] = format!("{inner}command: {}", quote(program));
+                    *line = format!("{inner}command: {}", quote(program));
                     command_set = true;
                 }
                 Some(key) if key == "args" => {
-                    view.lines[index] = format!("{inner}args: [\"mcp\"]");
+                    *line = format!("{inner}args: [\"mcp\"]");
                     args_set = true;
                 }
                 _ => {}
