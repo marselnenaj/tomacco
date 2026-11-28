@@ -77,17 +77,22 @@ tomaccoctl call runtime.stop '{"session":"<session>"}'
 
 Native input. writes.
 
-Deliver native input using normalized 0..1 coordinates. Android supports touch/tap/swipe/key/text/rotate; text pastes UTF-8. Physical iPhone uses WDA for Unicode text/fill, tap/swipe/rotate, a two-finger pinch (x, y, scale, duration) and gestures committed as one atomic request on touch-up; shake/hinge are unsupported there. Android also takes pinch, as two scrcpy pointers. Apple Simulator supports ASCII HID text and Unicode accessible fill; extra gestures depend on the companion. Pass decoded width/height after Simulator rotation. An AirPlay session (device airplay) drives the iPhone as a Bluetooth pointer and US-layout keyboard once it is paired with Tomacco and AssistiveTouch is on: touch moves the pointer relatively, hover moves it without a button, cancel without a button forgets the last position; tap, swipe, text and the keys home, volume_up, volume_down, enter, escape, backspace, delete, tab and the arrows work. fill with verify_value checks the focused editor and reads its exact value back before answering verified (USB iPhone over WebDriverAgent and scripted fixtures; others answer fill_verification_unsupported). runtime.state answers input_capabilities per transport; runtime.gesture sends timestamped traces. With reservation_token it acts under a device reservation (device.reservation.acquire); with request_id it is recorded once in the request ledger, so a repeat after a lost answer is not sent again.
+Deliver native input using normalized 0..1 coordinates. Android supports touch/tap/swipe/key/text/rotate; text pastes UTF-8. Physical iPhone uses WDA for Unicode text/fill, tap/swipe/rotate, a two-finger pinch (x, y, scale, duration) and gestures committed as one atomic request on touch-up; shake/hinge are unsupported there. Android also takes pinch, as two scrcpy pointers. Apple Simulator supports ASCII HID text and Unicode accessible fill; extra gestures depend on the companion. Pass decoded width/height after Simulator rotation. An AirPlay session (device airplay) drives the iPhone as a Bluetooth pointer and US-layout keyboard once it is paired with Tomacco and AssistiveTouch is on: touch moves the pointer, cut into steps the phone can follow, hover moves it without a button, cancel lifts a held button where the pointer is; t on touch (the caller's clock in ms) lets a release after a rest stop instead of fling; swipe takes hold and rest (seconds still before the move and before the lift); tap, swipe, text and the keys home, back (a swipe in from the left edge), volume_up, volume_down, enter, escape, backspace, delete, tab and the arrows work; app_switcher, control_center, notifications and spotlight send the consumer keys iOS was found to act on, not yet tried from this receiver; scancode types a Linux evdev key code with HID modifiers through the phone's own keyboard layout. fill with verify_value checks the focused editor and reads its exact value back before answering verified (USB iPhone over WebDriverAgent and scripted fixtures; others answer fill_verification_unsupported). runtime.state answers input_capabilities per transport; runtime.gesture sends timestamped traces. With reservation_token it acts under a device reservation (device.reservation.acquire); with request_id it is recorded once in the request ledger, so a repeat after a lost answer is not sent again.
 
 - `session` string, required (matching `^[a-f0-9]{32}$`): ID returned by runtime.start; separate from desktop preview sessions.
-- `action` string, required (one of touch, tap, swipe, key, text, fill, rotate, shake, pinch, hinge)
+- `action` string, required (one of touch, tap, swipe, key, text, fill, rotate, shake, pinch, hinge, scancode)
 - `phase` string (one of down, move, up, cancel, hover)
 - `x` number (0 to 1)
 - `y` number (0 to 1)
+- `t` number (at least 0): For touch on AirPlay: the caller's clock in milliseconds when the pointer did this. A release that follows a rest waits as long (up to 120 ms) so the phone…
 - `x2` number (0 to 1)
 - `y2` number (0 to 1)
 - `duration` number (0.01 to 5; default 0.3)
-- `key` string (one of home, back, escape, enter, backspace, delete, tab, up, down, left, right, power, volume_up, volume_down, apps)
+- `hold` number (0 to 1): For swipe on AirPlay: seconds the finger stays still after the press, as a long press before a drag
+- `rest` number (0 to 1): For swipe on AirPlay: seconds the finger stays still before it lifts; 0.12 or more stops without a fling
+- `key` string (one of home, back, escape, enter, backspace, delete, tab, up, down, left, right, power, volume_up, volume_down, apps, app_switcher, control_center, notifications, spotlight)
+- `code` integer (0 to 1023): For scancode: the Linux evdev key code (linux/input-event-codes.h) of the physical key
+- `modifiers` integer (0 to 255): For scancode: the HID modifier byte, bit 0 left Ctrl to bit 7 right GUI (0x02 Shift, 0x04 Alt, 0x40 AltGr)
 - `text` string (up to 16000 characters)
 - `orientation` string (one of portrait, portrait_upside_down, landscape_left, landscape_right)
 - `scale` number (0.05 to 20)
