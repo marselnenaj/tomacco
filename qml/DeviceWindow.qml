@@ -52,6 +52,17 @@ Window {
     // itself is quitting so this window does not veto its own shutdown.
     property bool allowClose: false
     property string caption: ""
+    // The owner's notice line, shown here as a toast: the main window, where
+    // it also appears, is hidden or behind this one while the device floats.
+    // A success goes after a few seconds and a failure stays longer; the
+    // close button dismisses it for the owner too (noticeDismissed).
+    property string notice: ""
+    property bool noticeFailed: false
+    signal noticeDismissed()
+    property bool toastShown: false
+    onNoticeChanged: {toastShown=!!notice;if(notice)toastTimer.restart()}
+    onNoticeFailedChanged: if(notice)toastTimer.restart()
+    Timer {id:toastTimer;interval:win.noticeFailed?12000:4000;onTriggered:if(toastArea.containsMouse)restart();else win.toastShown=false}
     readonly property alias host: deviceHost
     readonly property real pad: Theme.px(12)
     // Largest zoom at which the whole device still fits on the monitor this
@@ -133,6 +144,34 @@ Window {
                 onWheel: event=>win.chooseZoom(win.zoom+(event.angleDelta.y>0?.05:-.05))
             }
         }
+        // Over the lower part of the device, above the home indicator. It
+        // takes the clicks on itself only, so the picture around it stays
+        // usable; at a small zoom it may reach over the rail and up the
+        // window rather than cut an instruction short.
+        Rectangle {
+            id: toast
+            objectName: "deviceWindowNotice"
+            z: 3
+            visible: win.toastShown && !!win.notice
+            width: Math.min(win.width-Theme.gapSm*2,Math.max(deviceHost.width-Theme.gapMd*2,Theme.px(220)),Theme.px(360))
+            height: Math.max(toastLabel.implicitHeight+Theme.gapSm*2,toastClose.height+Theme.gapXs*2)
+            x: Math.max(Theme.gapSm,Math.min(win.width-Theme.gapSm-width,deviceHost.x+(deviceHost.width-width)/2))
+            y: Math.max(Theme.gapSm,deviceHost.y+deviceHost.height-height-Math.max(Theme.gapMd,deviceHost.height*.07))
+            radius: Theme.radiusLarge
+            color: win.noticeFailed?Theme.dangerSurface:Theme.elevated
+            border.color: win.noticeFailed?Theme.danger:Theme.border
+            MouseArea {id:toastArea;anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.AllButtons}
+            // An explicit width, so the wrapped text reports its whole height.
+            Text {
+                id: toastLabel
+                objectName: "deviceWindowNoticeText"
+                x: Theme.gapMd; y: Theme.gapSm
+                width: toast.width-x-toastClose.width-Theme.gapXs*2
+                text: win.notice; color: win.noticeFailed?Theme.danger:Theme.text
+                font.pixelSize: Theme.fontSmall; wrapMode: Text.Wrap; maximumLineCount: 24; elide: Text.ElideRight
+            }
+            StudioButton {id:toastClose;objectName:"deviceWindowNoticeClose";anchors.right:parent.right;anchors.rightMargin:Theme.gapXs;y:Theme.gapXs;iconName:"close";quiet:true;tip:qsTranslate("NativeWorkspace","Dismiss notice");onClicked:{win.toastShown=false;win.noticeDismissed()}}
+        }
         Rectangle {
             id: rail
             objectName: "deviceWindowRail"
@@ -158,7 +197,7 @@ Window {
                 StudioButton {objectName:"deviceWindowHome";displayText:"";text:"Home";iconName:"home";quiet:true;tip:"Home"+(win.homeShortcut?" · "+win.homeShortcut:"");visible:win.showHome;enabled:win.controlsEnabled;onClicked:win.homeRequested()}
                 StudioButton {objectName:"deviceWindowPower";displayText:"";text:qsTr("Side button");iconName:"power";quiet:true;tip:qsTr("Side button · wake or lock the display")+(win.powerShortcut?" · "+win.powerShortcut:"");visible:win.showPower;enabled:win.controlsEnabled;onClicked:win.powerRequested()}
                 StudioButton {objectName:"deviceWindowBack";iconName:"back";quiet:true;tip:qsTr("Back")+(win.backShortcut?" · "+win.backShortcut:"");visible:win.showBack;enabled:win.controlsEnabled;onClicked:win.backRequested()}
-                StudioButton {iconName:"rotate";quiet:true;tip:qsTr("Rotate");visible:win.showRotate;enabled:win.controlsEnabled;onClicked:win.rotateRequested()}
+                StudioButton {objectName:"deviceWindowRotate";iconName:"rotate";quiet:true;tip:qsTr("Rotate");visible:win.showRotate;enabled:win.controlsEnabled;onClicked:win.rotateRequested()}
                 StudioButton {objectName:"deviceWindowFlip";iconName:"flip";quiet:true;selected:win.flipped;tip:win.flipped?qsTr("Show the front"):qsTr("Show the back");visible:win.showFlip;onClicked:win.flipped=!win.flipped}
                 Repeater {
                     model:win.extraButtons

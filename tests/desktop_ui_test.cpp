@@ -960,7 +960,9 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         QSignalSpy bezelMove(frame,SIGNAL(bezelPressed()));
         drag(px(screen->width()/2,screen->height()+bezel*.25),px(screen->width()/2,screen->height()*.6));
         QTRY_VERIFY_WITH_TIMEOUT(!touches.isEmpty() && touches.last()["phase"]=="up",patient(1500));
-        QCOMPARE(touches.first()["phase"].toString(),QString("down"));QCOMPARE(touches.first()["y"].toDouble(),1.0);
+        // The rim reaches the screen's bottom edge, and an AirPlay press on an
+        // edge goes down 0.2 % inside it, where iOS starts its edge gestures.
+        QCOMPARE(touches.first()["phase"].toString(),QString("down"));QVERIFY2(qAbs(touches.first()["y"].toDouble()-.998)<1e-9,qPrintable(QString::number(touches.first()["y"].toDouble(),'g',12)));
         QVERIFY(touches.last()["y"].toDouble()<.61);QCOMPARE(bezelMove.size(),0);
         const auto before=touches.size();
         // The outer half of the frame still starts a window move.
@@ -986,6 +988,100 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         QTRY_COMPARE(frame->property("screenReach").toReal(),0.0);
         QCOMPARE(display->state(),QString("live"));
         QCOMPARE(display->sourceSize(),image.size());
+        QVERIFY2(qmlErrors.isEmpty(),qPrintable(qmlErrors.join('\n')));
+    }
+    void the_floating_rail_offers_what_the_session_can_do_and_says_what_happened() {
+        open("runtime");window->resize(1380,970);
+        auto *view=object("nativeWorkspace");auto *display=qobject_cast<NativeView *>(object("nativeDisplay"));QVERIFY(view);QVERIFY(display);
+        const int previous=backend->uiScale();const auto stored=QSettings().value("appearance/uiScale");
+        // The zooms this test picks must not become the next floating window's.
+        const auto zoom=view->property("detachedZoom");
+        const auto restore=qScopeGuard([&]{view->setProperty("detached",false);view->setProperty("live",QVariantMap{});view->setProperty("notice",QString());display->setSession({});view->setProperty("detachedZoom",zoom);backend->setUiScale(previous);if(!stored.isValid())QSettings().remove("appearance/uiScale");});
+        view->setProperty("autoAttach",false);
+        QLocalServer video,input;QVERIFY(video.listen(directory.filePath("airplay-rail-video")));QVERIFY(input.listen(directory.filePath("airplay-rail-input")));
+        QImage image(126,274,QImage::Format_RGB32);image.fill(QColor("#295c83"));
+        QByteArray jpeg;QBuffer buffer(&jpeg);QVERIFY(buffer.open(QIODevice::WriteOnly));QVERIFY(image.save(&buffer,"JPEG"));
+        QByteArray packet(4,0);qToBigEndian(quint32(jpeg.size()),packet.data());packet+=jpeg;
+        // The phone is not paired: every key comes back as the runtime says so.
+        QVector<QJsonObject> keys;
+        connect(&video,&QLocalServer::newConnection,this,[&]{auto *socket=video.nextPendingConnection();socket->write(packet);connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
+        connect(&input,&QLocalServer::newConnection,this,[&]{auto *socket=input.nextPendingConnection();connect(socket,&QLocalSocket::readyRead,socket,[&,socket]{
+            if(!socket->canReadLine())return;
+            const auto event=QJsonDocument::fromJson(socket->readLine()).object()["arguments"].toObject();
+            if(event["action"]!="key"){socket->write("{\"ok\":true}\n");return;}
+            keys.append(event);
+            socket->write("{\"ok\":false,\"error\":{\"code\":\"bluetooth_not_paired\",\"message\":\"Within two minutes after the iPhone starts to mirror to Tomacco, pair it under Settings > Bluetooth\"}}\n");
+        });connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
+        // What native/runtime/airplay.rs reports for a session with Bluetooth.
+        const QVariantMap airplayInput{{"transport","wifi/airplay"},{"rotate",false},{"scancode","Linux evdev key codes"},
+            {"keys",QVariantList{"home","back","app_switcher","control_center","notifications","spotlight","volume_up","volume_down","enter"}}};
+        QVariantMap mirror{{"session","b0000000000000000000000000000021"},{"status","connected"},{"platform","ios"},{"device","airplay"},{"transport","wifi/airplay"},{"mirroring",true},{"profile_id","air"},{"codec","mjpeg"},
+            {"video_socket",video.fullServerName()},{"control_socket",input.fullServerName()},{"input_capabilities",airplayInput},{"bluetooth",QVariantMap{{"status","advertising"},{"name","Tomacco"},{"listening",false}}}};
+        QVERIFY(QMetaObject::invokeMethod(view,"attach",Q_ARG(QVariant,QVariant(mirror))));
+        QTRY_COMPARE(display->sourceSize(),image.size());view->setProperty("detached",true);
+        QTRY_VERIFY(display->window() && display->window()!=window && display->window()->isVisible());
+        auto *floating=display->window();
+        const auto child=[&](const char *name){return floating->findChild<QQuickItem *>(name);};
+        auto *home=child("deviceWindowHome"),*back=child("deviceWindowBack"),*rotate=child("deviceWindowRotate"),*shot=child("deviceWindowScreenshot");
+        auto *toast=child("deviceWindowNotice"),*toastText=child("deviceWindowNoticeText"),*toastClose=child("deviceWindowNoticeClose");
+        QVERIFY(home);QVERIFY(back);QVERIFY(rotate);QVERIFY(shot);QVERIFY(toast);QVERIFY(toastText);QVERIFY(toastClose);
+        // An iPhone does not turn on request over AirPlay; back is its edge swipe.
+        QTRY_VERIFY(home->isVisible());QVERIFY(back->isVisible());QVERIFY(!rotate->isVisible());QVERIFY(shot->isVisible());
+        QVERIFY(home->property("tip").toString().endsWith(" · Ctrl+Shift+H"));
+        QVERIFY(back->property("tip").toString().endsWith(" · Ctrl+Shift+B"));
+        QVERIFY(!toast->isVisible());
+        const auto press=[&](QQuickItem *button){QTest::mouseClick(floating,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());};
+        // Home without the phone paired: the floating window says what to do,
+        // while the main window it would otherwise only appear in is away.
+        press(home);
+        QTRY_VERIFY(!keys.isEmpty());QCOMPARE(keys.last()["key"].toString(),QString("home"));
+        QTRY_VERIFY(toast->isVisible());QVERIFY(view->property("failed").toBool());
+        const auto said=toastText->property("text").toString();
+        QVERIFY2(said.contains("“Tomacco”") && said.contains("Bluetooth settings") && said.contains("AssistiveTouch"),qPrintable(said));
+        const auto out=qEnvironmentVariable("TOMACCO_UI_CAPTURES");
+        const auto grab=[&](const QString &name){if(out.isEmpty())return;QVERIFY(QDir().mkpath(out));QTest::qWait(150);QVERIFY(floating->grabWindow().save(out+"/"+name+".png"));};
+        grab("interface-detached-notice");
+        // All of it fits, even at the smallest zoom and a larger interface.
+        for(const int percent:{100,150}) {
+            backend->setUiScale(percent);
+            QVERIFY(QMetaObject::invokeMethod(floating,"setZoom",Q_ARG(QVariant,QVariant(.3))));
+            QTRY_VERIFY(floating->property("zoom").toReal()<.31);
+            QTRY_VERIFY(QRectF(0,0,floating->width(),floating->height()).contains(toast->mapRectToScene(toast->boundingRect())));
+            grab("interface-detached-notice-small-"+QString::number(percent));
+            QVERIFY2(!toastText->property("truncated").toBool(),qPrintable(QString("%1 %2x%3 toast %4x%5 lines %6").arg(percent).arg(floating->width()).arg(floating->height()).arg(toast->width()).arg(toast->height()).arg(toastText->property("lineCount").toInt())));
+        }
+        backend->setUiScale(100);QVERIFY(QMetaObject::invokeMethod(floating,"setZoom",Q_ARG(QVariant,QVariant(1.0))));
+        // Its close button dismisses the notice for the main window too.
+        QTRY_VERIFY(toastClose->isVisible());press(toastClose);
+        QTRY_VERIFY(!toast->isVisible());QCOMPARE(view->property("notice").toString(),QString());
+        // A success shows the same way.
+        view->setProperty("failed",false);view->setProperty("notice",QString("Screenshot saved and copied · /tmp/shot.png"));
+        QTRY_VERIFY(toast->isVisible());QCOMPARE(toastText->property("text").toString(),QString("Screenshot saved and copied · /tmp/shot.png"));
+        grab("interface-detached-notice-success");
+        // Back and the system keys on the shortcuts of the virtual iOS device's window.
+        floating->requestActivate();QTRY_VERIFY(floating->isActive());keys.clear();
+        const QList<QPair<Qt::Key,QString>> shortcuts{{Qt::Key_H,"home"},{Qt::Key_B,"back"},{Qt::Key_A,"app_switcher"},{Qt::Key_N,"notifications"},{Qt::Key_C,"control_center"}};
+        for(const auto &[key,name]:shortcuts) {
+            QTest::keyClick(floating,key,Qt::ControlModifier|Qt::ShiftModifier);
+            QTRY_VERIFY2(!keys.isEmpty() && keys.last()["key"].toString()==name,qPrintable(name));
+        }
+        // Over USB, WebDriverAgent turns the phone and has no back.
+        auto usb=mirror;usb["transport"]="usb/wda";usb.remove("bluetooth");
+        usb["input_capabilities"]=QVariantMap{{"transport","usb/wda"},{"rotate","explicit orientation"},{"keys",QVariantList{"home","enter","backspace","delete","tab"}}};
+        view->setProperty("live",usb);
+        QTRY_VERIFY(rotate->isVisible());QVERIFY(!back->isVisible());QVERIFY(home->isVisible());
+        QVERIFY(home->property("tip").toString().endsWith(" · Ctrl+Shift+H"));
+        // An AirPlay session whose Bluetooth is unavailable offers no keys,
+        // yet keeps Home, whose press then says why.
+        auto off=mirror;off["input_capabilities"]=QVariantMap{{"transport","wifi/airplay"},{"rotate",false},{"keys",QVariantList{}}};
+        off["bluetooth"]=QVariantMap{{"status","unavailable"},{"error","Bluetooth is off"}};
+        view->setProperty("live",off);
+        QTRY_VERIFY(!rotate->isVisible());QVERIFY(home->isVisible());QVERIFY(!back->isVisible());
+        QCOMPARE(home->property("tip").toString(),QString("Home"));
+        // A session that has not reported what it can do keeps the rail it always had.
+        auto unknown=mirror;unknown.remove("input_capabilities");unknown.remove("bluetooth");
+        view->setProperty("live",unknown);
+        QTRY_VERIFY(rotate->isVisible());QVERIFY(home->isVisible());QVERIFY(!back->isVisible());
         QVERIFY2(qmlErrors.isEmpty(),qPrintable(qmlErrors.join('\n')));
     }
     void airplay_has_a_waiting_state_and_restarts_only_after_the_old_receiver_ends() {

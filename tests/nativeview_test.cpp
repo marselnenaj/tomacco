@@ -180,6 +180,68 @@ private slots:
         QCOMPARE(phases.join(','),QString("down,move,up"));
         QVERIFY(inputs[1]["y"].toDouble()<inputs[0]["y"].toDouble());
     }
+    void airplay_presses_on_edges_carry_their_time_type_physical_keys_and_go_back() {
+        QTemporaryDir directory;QLocalServer video,control;
+        QVERIFY(video.listen(directory.filePath("video")));QVERIFY(control.listen(directory.filePath("control")));
+        QImage picture(200,400,QImage::Format_RGB32);picture.fill(Qt::blue);
+        QByteArray jpeg;QBuffer buffer(&jpeg);QVERIFY(buffer.open(QIODevice::WriteOnly));QVERIFY(picture.save(&buffer,"JPEG"));
+        QByteArray packet(4,0);qToBigEndian(quint32(jpeg.size()),packet.data());packet+=jpeg;
+        QVector<QJsonObject> inputs;
+        connect(&video,&QLocalServer::newConnection,this,[&]{auto *socket=video.nextPendingConnection();socket->write(packet);connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
+        connect(&control,&QLocalServer::newConnection,this,[&]{
+            auto *socket=control.nextPendingConnection();
+            connect(socket,&QLocalSocket::readyRead,socket,[&,socket]{if(!socket->canReadLine())return;inputs.append(QJsonDocument::fromJson(socket->readLine()).object()["arguments"].toObject());socket->write("{\"ok\":true}\n");});
+            connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);
+        });
+        QQuickWindow window;window.resize(200,400);NativeView display(window.contentItem());display.setSize({200,400});
+        const QVariantMap airplay{{"session",QString(32,'d')},{"platform","ios"},{"transport","wifi/airplay"},{"codec","mjpeg"},{"video_socket",video.fullServerName()},{"control_socket",control.fullServerName()},
+            {"input_capabilities",QVariantMap{{"scancode","Linux evdev key codes"},{"keys",QVariantList{"home","back"}}}}};
+        display.setSession(airplay);
+        window.show();QVERIFY(QTest::qWaitForWindowExposed(&window));QTRY_COMPARE(display.sourceSize(),QSize(200,400));
+        const auto last=[&](const QString &action){for(auto i=inputs.size()-1;i>=0;--i)if(inputs[i]["action"]==action)return inputs[i];return QJsonObject();};
+        const auto touches=[&]{QVector<QJsonObject> found;for(const auto &input:inputs)if(input["action"]=="touch" && input["phase"]!="hover" && input["phase"]!="cancel")found.append(input);return found;};
+        // A press on the last row goes down on the bottom edge, a hair inside,
+        // and the rest of the drag moves with it; every touch says when.
+        QTest::mouseMove(&window,QPoint(100,399));QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(100,399));
+        QTest::mouseMove(&window,QPoint(100,300));QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(100,300));
+        QTRY_VERIFY(touches().size()>=2 && touches().last()["phase"]=="up");
+        auto drag=touches();
+        QCOMPARE(drag.first()["phase"].toString(),QString("down"));QVERIFY(qAbs(drag.first()["y"].toDouble()-.998)<1e-9);
+        QVERIFY(qAbs(drag.last()["y"].toDouble()-(300.0/400+.998-399.0/400))<1e-9);
+        QVERIFY(std::all_of(drag.begin(),drag.end(),[](const QJsonObject &touch){return touch["t"].isDouble();}));
+        // A press in the middle stays where it is.
+        inputs.clear();QTest::mouseClick(&window,Qt::LeftButton,Qt::NoModifier,QPoint(100,200));
+        QTRY_VERIFY(touches().size()>=2);QCOMPARE(touches().first()["y"].toDouble(),.5);
+        // The physical key, not its character: Z on a German board is KEY_Y
+        // (evdev 21, XKB 29), and the phone's layout makes it a z.
+        inputs.clear();
+        QKeyEvent z(QEvent::KeyPress,Qt::Key_Z,Qt::NoModifier,21+8,0,0,"z");QCoreApplication::sendEvent(&display,&z);
+        QKeyEvent a(QEvent::KeyPress,Qt::Key_A,Qt::ShiftModifier,30+8,0,0,"A");QCoreApplication::sendEvent(&display,&a);
+        QKeyEvent shift(QEvent::KeyPress,Qt::Key_Shift,Qt::ShiftModifier,42+8,0,0);QCoreApplication::sendEvent(&display,&shift);
+        QTRY_COMPARE(inputs.size(),2);
+        QCOMPARE(inputs[0]["action"].toString(),QString("scancode"));QCOMPARE(inputs[0]["code"].toInt(),21);QCOMPARE(inputs[0]["modifiers"].toInt(),0);
+        QCOMPARE(inputs[1]["code"].toInt(),30);QCOMPARE(inputs[1]["modifiers"].toInt(),2);
+        // Ctrl stays with the desktop's shortcuts.
+        QKeyEvent ctrl(QEvent::KeyPress,Qt::Key_H,Qt::ControlModifier|Qt::ShiftModifier,35+8,0,0);QCoreApplication::sendEvent(&display,&ctrl);
+        QVERIFY(!ctrl.isAccepted());
+        // The mouse's back button is back.
+        QTest::mousePress(&window,Qt::BackButton,Qt::NoModifier,QPoint(100,200));QTest::mouseRelease(&window,Qt::BackButton,Qt::NoModifier,QPoint(100,200));
+        QTRY_COMPARE(last("key")["key"].toString(),QString("back"));
+        // Android keeps what it had: characters as text, plain touches, no back button.
+        QLocalServer androidVideo;QVERIFY(androidVideo.listen(directory.filePath("android-video")));
+        connect(&androidVideo,&QLocalServer::newConnection,this,[&]{auto *socket=androidVideo.nextPendingConnection();socket->write(packet);connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
+        display.setSession({{"session",QString(32,'e')},{"platform","android"},{"transport","adb/scrcpy-4.1"},{"codec","mjpeg"},{"video_socket",androidVideo.fullServerName()},{"control_socket",control.fullServerName()},
+            {"input_capabilities",QVariantMap{{"keys",QVariantList{"home","back"}}}}});
+        QTRY_COMPARE(display.state(),QString("live"));inputs.clear();
+        QTest::mouseClick(&window,Qt::LeftButton,Qt::NoModifier,QPoint(100,399));
+        QTRY_VERIFY(touches().size()>=2);
+        QCOMPARE(touches().first()["y"].toDouble(),399.0/400);QVERIFY(!touches().first().contains("t"));
+        inputs.clear();
+        QKeyEvent androidZ(QEvent::KeyPress,Qt::Key_Z,Qt::NoModifier,21+8,0,0,"z");QCoreApplication::sendEvent(&display,&androidZ);
+        QTRY_COMPARE(inputs.size(),1);QCOMPARE(inputs[0]["action"].toString(),QString("text"));QCOMPARE(inputs[0]["text"].toString(),QString("z"));
+        QTest::mousePress(&window,Qt::BackButton,Qt::NoModifier,QPoint(100,200));QTest::mouseRelease(&window,Qt::BackButton,Qt::NoModifier,QPoint(100,200));
+        QTest::qWait(100);QCOMPARE(inputs.size(),1);
+    }
     void complete_h264_picture_does_not_wait_for_another_frame() {
         QTemporaryDir directory;QLocalServer video;QVERIFY(video.listen(directory.filePath("video")));
         QFile fixture(QStringLiteral(TOMACCO_SOURCE_DIR "/tests/fixtures/native-video-single.h264"));QVERIFY(fixture.open(QIODevice::ReadOnly));

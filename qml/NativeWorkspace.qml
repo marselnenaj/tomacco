@@ -402,11 +402,44 @@ Rectangle {
             frame_visible:hasFrame && showDeviceFrame,detached:detached && deviceWindow.visible,solo:solo,pending:pending,pending_avd:pendingAvd,pending_device:pendingDevice,rounded_screen:nativeFrame.maskScreen,renderer:nativeFrame.GraphicsInfo.api===GraphicsInfo.Software?"software":"gpu",frame_compatible:frameMatch.compatible,unfolded:frameMatch.unfolded,
             screen_rect:{x:first.x,y:first.y,width:last.x-first.x,height:last.y-first.y}}
     }
+    // What the live session's transport can do, as the runtime reports it
+    // (runtime.state input_capabilities): the device controls show only
+    // where they act. A session that reports none, as before it connected,
+    // keeps the controls it always had.
+    readonly property var liveCapabilities: live.input_capabilities || ({})
+    readonly property bool capabilitiesKnown: !!live.input_capabilities
+    function offersKey(name) {return (liveCapabilities.keys || []).indexOf(name)>=0}
+    // An AirPlay iPhone takes Home over Bluetooth. Without that control the
+    // button stays, so that pressing it says what to set up.
+    readonly property bool canHome: !capabilitiesKnown || offersKey("home") || !!live.bluetooth
+    readonly property bool canBack: capabilitiesKnown ? offersKey("back") : live.platform!=="ios"
+    // An iPhone does not turn on request over AirPlay (rotate: false).
+    readonly property bool canRotate: !capabilitiesKnown || (liveCapabilities.rotate!==false && liveCapabilities.rotate!==undefined)
+    // The iPhone's system keys, where the session offers them (AirPlay
+    // sends them over Bluetooth), on the shortcuts of the virtual iOS
+    // device's window. They are the application's while the live iPhone is
+    // on screen: in its own window when that one is active, or docked in
+    // the active main window.
+    readonly property bool phoneKeysActive: display.state==="live" && live.platform==="ios" && !externalDeviceWindow
+        && (deviceWindow.visible ? deviceWindow.active : display.visible && Window.active)
+    Shortcut {sequence:"Ctrl+Shift+H";context:Qt.ApplicationShortcut;enabled:view.phoneKeysActive && view.offersKey("home");onActivated:view.input({action:"key",key:"home"})}
+    Shortcut {sequence:"Ctrl+Shift+B";context:Qt.ApplicationShortcut;enabled:view.phoneKeysActive && view.offersKey("back");onActivated:view.input({action:"key",key:"back"})}
+    Shortcut {sequence:"Ctrl+Shift+A";context:Qt.ApplicationShortcut;enabled:view.phoneKeysActive && view.offersKey("app_switcher");onActivated:view.input({action:"key",key:"app_switcher"})}
+    Shortcut {sequence:"Ctrl+Shift+N";context:Qt.ApplicationShortcut;enabled:view.phoneKeysActive && view.offersKey("notifications");onActivated:view.input({action:"key",key:"notifications"})}
+    Shortcut {sequence:"Ctrl+Shift+C";context:Qt.ApplicationShortcut;enabled:view.phoneKeysActive && view.offersKey("control_center");onActivated:view.input({action:"key",key:"control_center"})}
+    // An input the phone did not take, in the words of this window: the
+    // runtime's own message stays for agents.
+    function inputFailed(message,code) {
+        notice=code==="bluetooth_not_paired"?qsTr("To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility > Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again."):message
+        failed=true
+    }
     DeviceWindow {
         id:deviceWindow
         visible:view.detached && view.deviceShown
         solo:view.solo
         allowClose:view.quitting
+        notice:view.notice;noticeFailed:view.failed
+        onNoticeDismissed:view.notice=""
         controlsEnabled:display.state==="live" && !view.pending
         deviceWidth:nativeFrame.width;deviceHeight:nativeFrame.height
         zoom:view.detachedZoom>0?view.detachedZoom:1
@@ -415,7 +448,9 @@ Rectangle {
         showPin:true
         stayOnTop:view.windowOnTop
         onStayOnTopChanged:view.windowOnTop=stayOnTop
-        showBack:view.live.platform!=="ios";showRotate:true
+        showHome:view.canHome;showBack:view.canBack;showRotate:view.canRotate
+        homeShortcut:view.live.platform==="ios" && view.offersKey("home")?"Ctrl+Shift+H":""
+        backShortcut:view.live.platform==="ios" && view.offersKey("back")?"Ctrl+Shift+B":""
         showFlip:nativeFrame.framed && !!nativeFrame.rear && nativeFrame.measured
         onDockRequested:{view.showMainWindow();view.detached=false}
         onCloseRequested:view.closeSolo()
@@ -1058,7 +1093,7 @@ Rectangle {
                                             }
                                         }
                                     }
-                                    NativeView {id:display;parent:nativeFrame.screen;objectName:"nativeDisplay";anchors.fill:parent;session:view.live;onInputError:message=>{view.notice=message;view.failed=true}}
+                                    NativeView {id:display;parent:nativeFrame.screen;objectName:"nativeDisplay";anchors.fill:parent;session:view.live;onInputError:(message,code)=>view.inputFailed(message,code)}
                                     // An AirPlay receiver keeps the last picture when the phone stops
                                     // mirroring; the screen says so instead of showing a frozen one.
                                     Rectangle {
@@ -1180,9 +1215,9 @@ Rectangle {
                                 Rectangle {width:1;height:parent.height;color:Theme.subtle}
                                 Column {
                                     anchors.horizontalCenter:parent.horizontalCenter;y:Theme.gapSm;spacing:Theme.gapXxs
-                                    StudioButton {text:qsTr("Back");displayText:"";iconName:"back";quiet:true;tip:text;visible:display.state==="live" && view.live.platform!=="ios";onClicked:view.input({action:"key",key:"back"})}
-                                    StudioButton {text:"Home";displayText:"";iconName:"home";quiet:true;tip:text;visible:display.state==="live";onClicked:view.input({action:"key",key:"home"})}
-                                    StudioButton {text:qsTr("Rotate");displayText:"";iconName:"rotate";quiet:true;tip:text;visible:display.state==="live" && view.live.transport!=="wifi/airplay";onClicked:view.input({action:"rotate",orientation:display.sourceSize.width>display.sourceSize.height?"portrait":"landscape_left"})}
+                                    StudioButton {text:qsTr("Back");displayText:"";iconName:"back";quiet:true;tip:text;visible:display.state==="live" && view.canBack;onClicked:view.input({action:"key",key:"back"})}
+                                    StudioButton {text:"Home";displayText:"";iconName:"home";quiet:true;tip:text;visible:display.state==="live" && view.canHome;onClicked:view.input({action:"key",key:"home"})}
+                                    StudioButton {text:qsTr("Rotate");displayText:"";iconName:"rotate";quiet:true;tip:text;visible:display.state==="live" && view.canRotate;onClicked:view.input({action:"rotate",orientation:display.sourceSize.width>display.sourceSize.height?"portrait":"landscape_left"})}
                                     StudioButton {objectName:"nativeScreenshot";text:"Screenshot";displayText:"";iconName:"camera";quiet:true;tip:qsTr("Save and copy a screenshot")+" · "+qsTr("Ctrl")+"+Shift+S";visible:display.state==="live";onClicked:view.capture()}
                                     StudioButton {objectName:"nativeRecord";text:recorder.recording?qsTr("Stop recording"):qsTr("Record the screen");displayText:"";iconName:recorder.recording?"stop":"record";quiet:!recorder.recording;danger:recorder.recording;selected:recorder.recording;tip:recorder.recording?qsTr("Stop and save the recording · %1 s").arg(recorder.elapsed):qsTr("Record the screen to a video, at most 3 minutes");visible:display.state==="live" && view.live.platform==="android";enabled:!recorder.pending && !recorder.stopping;onClicked:view.toggleRecording()}
                                     StudioButton {text:qsTr("Enter text");displayText:"";iconName:"keyboard";quiet:true;tip:text;visible:display.state==="live";onClicked:textEntry.open()}

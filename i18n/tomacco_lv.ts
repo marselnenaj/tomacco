@@ -4128,6 +4128,10 @@ SSH izmanto jūsu esošās atslēgas un zināmo resursdatora identitāti.</trans
         <source>AirPlay code: %1</source>
         <translation>AirPlay kods: %1</translation>
     </message>
+    <message>
+        <source>To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility &gt; Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again.</source>
+        <translation>Lai vadītu iPhone, savienojiet pārī “Tomacco” tā Bluetooth iestatījumos un ieslēdziet AssistiveTouch sadaļā Pieejamība &gt; Pieskārieni. Savienošana pārī ir atvērta divas minūtes pēc spoguļošanas sākuma; lai savienotu vēlāk, vēlreiz izvēlieties Tomacco sadaļā Ekrāna spoguļošana.</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>
