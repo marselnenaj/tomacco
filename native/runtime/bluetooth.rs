@@ -380,6 +380,35 @@ impl Hid {
         let delivered = self.send(CONSUMER, usage.to_le_bytes().to_vec())?;
         Ok(delivered && self.send(CONSUMER, vec![0, 0])?)
     }
+    /// A consumer key held over a keyboard key, such as the Globe key over
+    /// C: consumer down, key down, key up, consumer up, one report per
+    /// connection event (the order and the 8 ms are those of Jalrux's
+    /// iphone-control, hid.py `fn` and PACE_MS, MIT). Whatever fails, every
+    /// report goes out, so the keys are let go.
+    pub fn chord(&mut self, usage: u16, key: u8) -> Result<bool> {
+        const PACE: Duration = Duration::from_millis(8);
+        let reports = [
+            (CONSUMER, usage.to_le_bytes().to_vec()),
+            (KEYBOARD, vec![0, 0, key, 0, 0, 0, 0, 0]),
+            (KEYBOARD, vec![0; 8]),
+            (CONSUMER, vec![0, 0]),
+        ];
+        let mut delivered = true;
+        let mut failure = None;
+        for (i, (id, report)) in reports.into_iter().enumerate() {
+            if i > 0 {
+                thread::sleep(PACE);
+            }
+            match self.send(id, report) {
+                Ok(sent) => delivered &= sent,
+                Err(e) => failure = failure.or(Some(e)),
+            }
+        }
+        match failure {
+            Some(e) => Err(e),
+            None => Ok(delivered),
+        }
+    }
 }
 
 /// What AirPlay control needs of the served device, so that its pointer
@@ -390,6 +419,7 @@ pub trait Link: Send {
     fn point(&mut self, x: f64, y: f64, buttons: u8) -> Result<bool>;
     fn keys(&mut self, modifiers: u8, key: u8) -> Result<bool>;
     fn consumer(&mut self, usage: u16) -> Result<bool>;
+    fn chord(&mut self, usage: u16, key: u8) -> Result<bool>;
 }
 impl Link for Hid {
     fn listening(&self) -> bool {
@@ -406,6 +436,9 @@ impl Link for Hid {
     }
     fn consumer(&mut self, usage: u16) -> Result<bool> {
         Hid::consumer(self, usage)
+    }
+    fn chord(&mut self, usage: u16, key: u8) -> Result<bool> {
+        Hid::chord(self, usage, key)
     }
 }
 impl Drop for Hid {
@@ -833,6 +866,111 @@ pub fn usage(c: char) -> Option<(u8, bool)> {
     })
 }
 
+/// The HID keyboard usage (USB HID Usage Tables, page 7) of a physical key,
+/// from its Linux evdev code (linux/input-event-codes.h). The phone then types
+/// what its own hardware-keyboard layout puts on that key, as the PC does, so
+/// a German keyboard types z, y and umlauts when the phone's layout is German.
+/// The report map's key array ends at usage 0x65, which phones that paired
+/// keep, so keys beyond it (F13 and up, media keys) have no usage here.
+/// Modifiers give 0xE0..0xE7, which go into the report's modifier byte.
+pub fn evdev_usage(code: u16) -> Option<u8> {
+    Some(match code {
+        1 => 0x29,                         // KEY_ESC
+        2..=10 => 0x1E + (code - 2) as u8, // KEY_1..KEY_9
+        11 => 0x27,                        // KEY_0
+        12 => 0x2D,                        // KEY_MINUS
+        13 => 0x2E,                        // KEY_EQUAL
+        14 => 0x2A,                        // KEY_BACKSPACE
+        15 => 0x2B,                        // KEY_TAB
+        16 => 0x14,                        // KEY_Q
+        17 => 0x1A,                        // KEY_W
+        18 => 0x08,                        // KEY_E
+        19 => 0x15,                        // KEY_R
+        20 => 0x17,                        // KEY_T
+        21 => 0x1C,                        // KEY_Y
+        22 => 0x18,                        // KEY_U
+        23 => 0x0C,                        // KEY_I
+        24 => 0x12,                        // KEY_O
+        25 => 0x13,                        // KEY_P
+        26 => 0x2F,                        // KEY_LEFTBRACE
+        27 => 0x30,                        // KEY_RIGHTBRACE
+        28 => 0x28,                        // KEY_ENTER
+        29 => 0xE0,                        // KEY_LEFTCTRL
+        30 => 0x04,                        // KEY_A
+        31 => 0x16,                        // KEY_S
+        32 => 0x07,                        // KEY_D
+        33 => 0x09,                        // KEY_F
+        34 => 0x0A,                        // KEY_G
+        35 => 0x0B,                        // KEY_H
+        36 => 0x0D,                        // KEY_J
+        37 => 0x0E,                        // KEY_K
+        38 => 0x0F,                        // KEY_L
+        39 => 0x33,                        // KEY_SEMICOLON
+        40 => 0x34,                        // KEY_APOSTROPHE
+        41 => 0x35,                        // KEY_GRAVE
+        42 => 0xE1,                        // KEY_LEFTSHIFT
+        // The key beside Enter: HID 0x31 on ANSI and 0x32 (Non-US #) on ISO
+        // boards both arrive as KEY_BACKSLASH (hid-input.c maps both to it).
+        // 0x31 is sent for both, on the assumption that iOS layouts put the
+        // same character on the two usages, as Apple keyboards have only one.
+        43 => 0x31,                          // KEY_BACKSLASH
+        44 => 0x1D,                          // KEY_Z
+        45 => 0x1B,                          // KEY_X
+        46 => 0x06,                          // KEY_C
+        47 => 0x19,                          // KEY_V
+        48 => 0x05,                          // KEY_B
+        49 => 0x11,                          // KEY_N
+        50 => 0x10,                          // KEY_M
+        51 => 0x36,                          // KEY_COMMA
+        52 => 0x37,                          // KEY_DOT
+        53 => 0x38,                          // KEY_SLASH
+        54 => 0xE5,                          // KEY_RIGHTSHIFT
+        55 => 0x55,                          // KEY_KPASTERISK
+        56 => 0xE2,                          // KEY_LEFTALT
+        57 => 0x2C,                          // KEY_SPACE
+        58 => 0x39,                          // KEY_CAPSLOCK
+        59..=68 => 0x3A + (code - 59) as u8, // KEY_F1..KEY_F10
+        69 => 0x53,                          // KEY_NUMLOCK
+        70 => 0x47,                          // KEY_SCROLLLOCK
+        71 => 0x5F,                          // KEY_KP7
+        72 => 0x60,                          // KEY_KP8
+        73 => 0x61,                          // KEY_KP9
+        74 => 0x56,                          // KEY_KPMINUS
+        75 => 0x5C,                          // KEY_KP4
+        76 => 0x5D,                          // KEY_KP5
+        77 => 0x5E,                          // KEY_KP6
+        78 => 0x57,                          // KEY_KPPLUS
+        79 => 0x59,                          // KEY_KP1
+        80 => 0x5A,                          // KEY_KP2
+        81 => 0x5B,                          // KEY_KP3
+        82 => 0x62,                          // KEY_KP0
+        83 => 0x63,                          // KEY_KPDOT
+        86 => 0x64,                          // KEY_102ND, the ISO key beside left Shift
+        87 => 0x44,                          // KEY_F11
+        88 => 0x45,                          // KEY_F12
+        96 => 0x58,                          // KEY_KPENTER
+        97 => 0xE4,                          // KEY_RIGHTCTRL
+        98 => 0x54,                          // KEY_KPSLASH
+        99 => 0x46,                          // KEY_SYSRQ (Print)
+        100 => 0xE6,                         // KEY_RIGHTALT (AltGr)
+        102 => 0x4A,                         // KEY_HOME
+        103 => 0x52,                         // KEY_UP
+        104 => 0x4B,                         // KEY_PAGEUP
+        105 => 0x50,                         // KEY_LEFT
+        106 => 0x4F,                         // KEY_RIGHT
+        107 => 0x4D,                         // KEY_END
+        108 => 0x51,                         // KEY_DOWN
+        109 => 0x4E,                         // KEY_PAGEDOWN
+        110 => 0x49,                         // KEY_INSERT
+        111 => 0x4C,                         // KEY_DELETE
+        119 => 0x48,                         // KEY_PAUSE
+        125 => 0xE3,                         // KEY_LEFTMETA
+        126 => 0xE7,                         // KEY_RIGHTMETA
+        127 => 0x65,                         // KEY_COMPOSE (Menu)
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -922,5 +1060,48 @@ mod tests {
         assert_eq!(nudged(Some((1, 32767, 0)), (1, 32767, 0)), (1, 32766, 0));
         // The descriptor names report 4.
         assert!(REPORT_MAP.windows(2).any(|w| w == [0x85, POINTER]));
+    }
+    #[test]
+    fn physical_keys_map_to_their_hid_usages() {
+        // Letters off the alphabetical run, where a character map would swap
+        // Y and Z for a German layout.
+        assert_eq!(evdev_usage(16), Some(0x14)); // Q
+        assert_eq!(evdev_usage(21), Some(0x1C)); // Y
+        assert_eq!(evdev_usage(44), Some(0x1D)); // Z
+        assert_eq!(evdev_usage(30), Some(0x04)); // A
+        assert_eq!(evdev_usage(50), Some(0x10)); // M
+        assert_eq!(evdev_usage(2), Some(0x1E)); // 1
+        assert_eq!(evdev_usage(10), Some(0x26)); // 9
+        assert_eq!(evdev_usage(11), Some(0x27)); // 0
+        // The keys a German board has umlauts and the ISO key on.
+        assert_eq!(evdev_usage(39), Some(0x33)); // Ö
+        assert_eq!(evdev_usage(40), Some(0x34)); // Ä
+        assert_eq!(evdev_usage(26), Some(0x2F)); // Ü
+        assert_eq!(evdev_usage(43), Some(0x31));
+        assert_eq!(evdev_usage(86), Some(0x64));
+        assert_eq!(evdev_usage(59), Some(0x3A)); // F1
+        assert_eq!(evdev_usage(68), Some(0x43)); // F10
+        assert_eq!(evdev_usage(87), Some(0x44)); // F11
+        assert_eq!(evdev_usage(88), Some(0x45)); // F12
+        assert_eq!(evdev_usage(1), Some(0x29));
+        assert_eq!(evdev_usage(14), Some(0x2A));
+        assert_eq!(evdev_usage(15), Some(0x2B));
+        assert_eq!(evdev_usage(28), Some(0x28));
+        assert_eq!(evdev_usage(57), Some(0x2C));
+        assert_eq!(evdev_usage(102), Some(0x4A)); // Home, Pos1
+        assert_eq!(evdev_usage(107), Some(0x4D)); // End
+        let arrows: Vec<_> = [103, 108, 105, 106].map(evdev_usage).into();
+        assert_eq!(arrows, [Some(0x52), Some(0x51), Some(0x50), Some(0x4F)]);
+        let modifiers: Vec<_> = [29, 42, 56, 125, 97, 54, 100, 126].map(evdev_usage).into();
+        assert_eq!(modifiers, (0xE0..=0xE7).map(Some).collect::<Vec<_>>());
+        // Nothing beyond the descriptor's key range of 0..0x65.
+        assert_eq!(evdev_usage(0), None);
+        assert_eq!(evdev_usage(183), None); // F13
+        assert_eq!(evdev_usage(113), None); // Mute
+        for code in 0..1024 {
+            if let Some(usage) = evdev_usage(code) {
+                assert!(usage <= 0x65 || (0xE0..=0xE7).contains(&usage), "{code}");
+            }
+        }
     }
 }

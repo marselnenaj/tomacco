@@ -32,25 +32,242 @@ struct Control {
     hid: Option<Box<dyn bluetooth::Link>>,
     /// Why BlueZ serves none.
     unavailable: String,
-    /// Where the phone's pointer is, 0..1 of the picture, and since when.
-    last: Option<(f64, f64, Instant)>,
-    /// When the last pointer report went out, to pace them.
+    /// Where the phone's pointer is, 0..1 of the picture.
+    pointer: Option<Point>,
+    /// When the last pointer report went out: every wait counts from it.
     sent: Option<Instant>,
     held: u8,
+    /// When and where the held button went down.
+    pressed: Option<(Instant, Point)>,
+    /// Whether the held pointer has left the tap slop around that point.
+    strayed: bool,
+    /// The window's clock (ms) at the last point of the touch in progress.
+    touch_t: Option<f64>,
+    /// The picture's shape, for distances (see `scale`).
+    scale: Point,
     /// The phone's subscriptions to the pointer when it last heard from us.
     subscriptions: u64,
 }
+// ---- Gesture tuning: every timing and distance of the pointer is here. ----
+//
 // The pointer is absolute (bluetooth::POINTER): it sits where the desktop's
-// is. Timings measured by Jalrux's iphone-control on iOS 26.5.2 (MIT):
+// is, and iOS (AssistiveTouch) turns its button into a finger. What iOS does
+// with it was measured by Jalrux's iphone-control on an iPhone 15 Pro with
+// iOS 26.5.2 (MIT, https://github.com/Jalrux/iphone-control: hid.py for the
+// Bluetooth pointer, geometry.py for what makes iOS read a swipe, a fling or
+// a stop). The code below is Tomacco's own; the numbers and findings are
+// cited where they are used.
+
 /// A press lands where the pointer was before the report, so it rests at the
-/// point this long first (20 ms missed one press in two).
+/// point this long first (hid.py SETTLE_MS: 50 ms was enough, 20 ms missed
+/// one press in two).
 const SETTLE: Duration = Duration::from_millis(60);
-/// A tap's press to release.
+/// A tap's press to release (hid.py HOLD_MS). A click whose release is
+/// already waiting when the press goes out is held this long too.
 const HOLD: Duration = Duration::from_millis(50);
-/// About one report per BLE connection event; faster ones queue up as lag.
+/// About one report per BLE connection event (hid.py PACE_MS); faster ones
+/// queue up as lag.
 const PACE: Duration = Duration::from_millis(8);
-/// A swipe moves the pointer this often.
+/// A scripted swipe moves the pointer this often (hid.py DRAG_STEP_MS).
 const DRAG_STEP: Duration = Duration::from_millis(12);
+/// The furthest a held pointer goes in one report, as a share of the
+/// screen's longer side (see `reach`). A drag that jumps (the desktop sends
+/// only its newest point while the link is busy, and a press first waits
+/// SETTLE) is cut into steps of this size, so iOS sees a path and not a
+/// finger that vanished here and appeared there. At PACE this is about 3
+/// points per ms on a 852 point screen, the "brisk finger" geometry.py
+/// replays the head of a swipe at (HEAD_SPEED 2.5 points per ms), and fast
+/// enough that lifting at this speed flings.
+const MAX_STEP: f64 = 0.03;
+/// A finger that stood still this long before it lifts does not fling
+/// (geometry.py REST_HOLD_MS, and the pause its scroll ends with). A release
+/// follows the last move as long after it as it did on the desktop, up to
+/// this; a longer rest changes nothing.
+const REST: Duration = Duration::from_millis(120);
+/// A press that stays within this of where it went down, as a share of the
+/// screen's longer side, is a tap or a long press and gets HOLD (geometry.py
+/// TAP_MAX_MOVE: 10 points, iOS's own touch slop).
+const TAP_SLOP: f64 = 0.012;
+/// A held tap keeps the time the mouse button was down, up to this, when the
+/// press went out late: a long press must stay one.
+const LONG_PRESS: Duration = Duration::from_millis(2000);
+/// The longest scripted swipe, the hold before it and the rest after it, in
+/// seconds. With SETTLE they stay well under the 25 s the runtime worker
+/// waits for an input; the desktop, which gives up after 5 s
+/// (nativeview.cpp m_inputTimeout), only sends the quarter-second back swipe.
+const SWIPE_LIMIT: f64 = 5.0;
+const SWIPE_HOLD_LIMIT: f64 = 1.0;
+const SWIPE_REST_LIMIT: f64 = 1.0;
+/// Back, as iOS apps take it: a swipe in from the left edge to 60 % of the
+/// width in a quarter second, starting 1 to 2 points inside the edge where
+/// WebDriverAgent's edge swipes start (geometry.py back_swipe).
+const EDGE_INSET: f64 = 0.002;
+const BACK_SWIPE_TO: f64 = 0.6;
+const BACK_SWIPE: Duration = Duration::from_millis(250);
+/// Home press to Home press that opens the App Switcher (hid.py HOME_TWICE_MS).
+const HOME_TWICE: Duration = Duration::from_millis(120);
+/// Consumer usages iOS acts on according to iphone-control (hid.py): Menu is
+/// its Home button (AC Home, 0x223, does nothing), AC Search opens Spotlight,
+/// and the Globe key held over C or N opens Control Center or Notification
+/// Center. These are its findings and have not been tried from this receiver
+/// yet; Home itself stays on Command-H, which has (see the "home" key).
+const CONSUMER_HOME: u16 = 0x0040;
+const CONSUMER_SEARCH: u16 = 0x0221;
+const CONSUMER_GLOBE: u16 = 0x029D;
+
+/// A point of the screen, 0..1 each way.
+type Point = (f64, f64);
+/// One pointer report, and how long after the report before it it goes out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Step {
+    wait: Duration,
+    at: Point,
+    buttons: u8,
+}
+/// A coordinate from a request as a share of the screen.
+fn unit(v: f64) -> f64 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+/// How much of the screen's longer side each axis is, from the picture's
+/// size: a portrait phone of 1179 x 2556 gives (0.46, 1). Points are shares
+/// of the picture each way, but a finger's distance is the same in both, so
+/// distances are measured through this. Without a size the screen is square.
+fn scale(width: f64, height: f64) -> Point {
+    let longer = width.max(height);
+    if width >= 1.0 && height >= 1.0 && longer.is_finite() {
+        (width / longer, height / longer)
+    } else {
+        (1.0, 1.0)
+    }
+}
+/// How far apart two points are on a screen of `scale`, as the larger of the
+/// two axes and a share of its longer side.
+fn reach(a: Point, b: Point, scale: Point) -> f64 {
+    ((a.0 - b.0).abs() * scale.0).max((a.1 - b.1).abs() * scale.1)
+}
+/// Presses at `at`: lifts a button still held where it is, moves there, lets
+/// the pointer rest and presses at the same point, since a press lands where
+/// the pointer was before its report (hid.py `_press`).
+fn press_plan(pointer: Option<Point>, held: bool, at: Point) -> Vec<Step> {
+    let mut steps = Vec::new();
+    if let (true, Some(from)) = (held, pointer) {
+        steps.push(Step {
+            wait: PACE,
+            at: from,
+            buttons: 0,
+        });
+    }
+    if pointer != Some(at) {
+        steps.push(Step {
+            wait: PACE,
+            at,
+            buttons: 0,
+        });
+    }
+    steps.push(Step {
+        wait: SETTLE,
+        at,
+        buttons: 1,
+    });
+    steps
+}
+/// The held pointer's way from `from` to `to` in `count` even steps, `pace`
+/// apart; the last one is exactly `to`.
+fn line(from: Point, to: Point, count: u32, pace: Duration) -> Vec<Step> {
+    (1..=count)
+        .map(|i| {
+            let f = f64::from(i) / f64::from(count);
+            let at = if i == count {
+                to
+            } else {
+                (from.0 + (to.0 - from.0) * f, from.1 + (to.1 - from.1) * f)
+            };
+            Step {
+                wait: pace,
+                at,
+                buttons: 1,
+            }
+        })
+        .collect()
+}
+/// How many reports a held move of this length takes at MAX_STEP each.
+fn strides(from: Point, to: Point, scale: Point) -> u32 {
+    (reach(from, to, scale) / MAX_STEP).ceil() as u32
+}
+/// A live drag's next point: the held pointer goes there in steps no longer
+/// than MAX_STEP, one per PACE. Nothing when it is there already, as iOS
+/// drops a repeated report and a nudged one would only jitter.
+fn glide(from: Point, to: Point, scale: Point) -> Vec<Step> {
+    line(from, to, strides(from, to, scale), PACE)
+}
+/// Lifts the held pointer at `to`. A release report that also moved the
+/// pointer would lift where it was before (hid.py `release`), losing the end
+/// of a drag, so the pointer goes there held first and lifts at that same
+/// point. `still` is how long the desktop's pointer had not moved when its
+/// button came up; the release follows the last report by as much, up to
+/// REST: lifted right after a move the finger flings, after a rest it stops
+/// (geometry.py: iOS decides fling or not, next page or not, from the speed
+/// over the last touches before the lift). `tap` says the pointer stayed
+/// within TAP_SLOP, and `pressed_for` how long before the last report the
+/// press went out: a tap is held HOLD at least, and as long as the button
+/// was, so a quick click is no 8 ms press and a long press stays long.
+fn lift_plan(
+    from: Point,
+    to: Point,
+    scale: Point,
+    tap: bool,
+    pressed_for: Duration,
+    still: Option<Duration>,
+) -> Vec<Step> {
+    let mut steps = glide(from, to, scale);
+    let moving = !steps.is_empty();
+    let pressed_for = pressed_for + PACE * steps.len() as u32;
+    let (least, most) = if tap {
+        (HOLD.saturating_sub(pressed_for), LONG_PRESS)
+    } else {
+        (PACE, REST)
+    };
+    let rest = if moving {
+        PACE
+    } else {
+        still.unwrap_or(PACE).min(most)
+    };
+    steps.push(Step {
+        wait: rest.max(least).max(PACE),
+        at: to,
+        buttons: 0,
+    });
+    steps
+}
+/// A scripted swipe after its press at `from`: `hold` still (a long press
+/// before a drag), then to `to` in `duration` along a straight line at an
+/// even speed, as XCTest and WebDriverAgent synthesize theirs, `rest` still,
+/// and the lift there. A `rest` of REST or more ends without a fling, none
+/// lifts at the swipe's speed. A swipe too fast for MAX_STEP takes longer
+/// instead of jumping.
+fn swipe_plan(
+    from: Point,
+    to: Point,
+    scale: Point,
+    duration: Duration,
+    hold: Duration,
+    rest: Duration,
+) -> Vec<Step> {
+    let timed = (duration.as_secs_f64() / DRAG_STEP.as_secs_f64()).round() as u32;
+    let count = timed.max(strides(from, to, scale)).max(1);
+    let mut steps = line(from, to, count, (duration / count).max(PACE));
+    steps[0].wait = steps[0].wait.max(hold);
+    steps.push(Step {
+        wait: rest.max(PACE),
+        at: to,
+        buttons: 0,
+    });
+    steps
+}
 
 /// Decoded audio that may wait for UxPlay's audio sink, at most.
 const AUDIO_BACKLOG_MS: u64 = 100;
@@ -493,9 +710,13 @@ impl Control {
         Control {
             hid,
             unavailable,
-            last: None,
+            pointer: None,
             sent: None,
             held: 0,
+            pressed: None,
+            strayed: false,
+            touch_t: None,
+            scale: (1.0, 1.0),
             subscriptions: 0,
         }
     }
@@ -508,52 +729,70 @@ impl Control {
     /// move into a drag.
     fn forget(&mut self) {
         self.held = 0;
-        self.last = None;
+        self.pointer = None;
+        self.pressed = None;
+        self.strayed = false;
+        self.touch_t = None;
     }
-    /// Sends the pointer to (x, y) with `buttons` held, paced to the link.
-    fn report(&mut self, x: f64, y: f64, buttons: u8) -> Result<bool> {
-        if let Some(gap) = self.sent.map(|t| t.elapsed()).filter(|e| *e < PACE) {
-            thread::sleep(PACE - gap);
-        }
-        let (x, y) = (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
-        let ok = self.hid.as_mut().unwrap().point(x, y, buttons)?;
-        let now = Instant::now();
-        self.sent = Some(now);
-        if !matches!(self.last, Some((lx, ly, _)) if lx == x && ly == y) {
-            self.last = Some((x, y, now));
+    /// Sends `steps`, each its wait after the report before it and never
+    /// sooner than PACE, and keeps track of the pointer and its button.
+    fn play(&mut self, steps: &[Step]) -> Result<bool> {
+        let mut ok = true;
+        for step in steps {
+            let wait = step.wait.max(PACE);
+            if let Some(gap) = self.sent.map(|t| t.elapsed()).filter(|e| *e < wait) {
+                thread::sleep(wait - gap);
+            }
+            ok &= self
+                .hid
+                .as_mut()
+                .unwrap()
+                .point(step.at.0, step.at.1, step.buttons)?;
+            let now = Instant::now();
+            self.sent = Some(now);
+            self.pointer = Some(step.at);
+            if step.buttons == 0 {
+                self.pressed = None;
+            } else if self.held == 0 {
+                self.pressed = Some((now, step.at));
+                self.strayed = false;
+            } else if self
+                .pressed
+                .is_some_and(|(_, origin)| reach(origin, step.at, self.scale) > TAP_SLOP)
+            {
+                self.strayed = true;
+            }
+            self.held = step.buttons;
         }
         Ok(ok)
     }
-    fn at(&self, x: f64, y: f64) -> bool {
-        matches!(self.last, Some((lx, ly, _)) if lx == x.clamp(0.0, 1.0) && ly == y.clamp(0.0, 1.0))
+    /// Lifts the held pointer at `at`; `still` is how long the desktop's
+    /// pointer had rested there (see `lift_plan`).
+    fn lift(&mut self, at: Point, still: Option<Duration>) -> Result<bool> {
+        let pressed_for = match (self.pressed, self.sent) {
+            (Some((pressed, _)), Some(sent)) => sent.saturating_duration_since(pressed),
+            _ => Duration::ZERO,
+        };
+        let from = self.pointer.unwrap_or(at);
+        let tap = !self.strayed
+            && self
+                .pressed
+                .is_none_or(|(_, origin)| reach(origin, at, self.scale) <= TAP_SLOP);
+        self.touch_t = None;
+        self.play(&lift_plan(from, at, self.scale, tap, pressed_for, still))
     }
-    /// Presses at (x, y): moves there, lets the pointer rest, then presses.
-    fn press(&mut self, x: f64, y: f64) -> Result<bool> {
-        let mut ok = true;
-        if !self.at(x, y) {
-            ok &= self.report(x, y, 0)?;
-        }
-        if let Some(rest) = self
-            .last
-            .map(|(_, _, t)| t.elapsed())
-            .filter(|e| *e < SETTLE)
-        {
-            thread::sleep(SETTLE - rest);
-        }
-        ok &= self.report(x, y, 1)?;
-        self.held = 1;
-        Ok(ok)
-    }
-    /// Lets go at (x, y). A held drag first moves there: a button change
-    /// lands where the pointer was before its report (see SETTLE), so a
-    /// release that also moved would end the drag short of (x, y).
-    fn release(&mut self, x: f64, y: f64) -> Result<bool> {
-        let mut ok = true;
-        if self.held != 0 && !self.at(x, y) {
-            ok &= self.report(x, y, self.held)?;
-        }
-        self.held = 0;
-        Ok(ok && self.report(x, y, 0)?)
+    /// A whole swipe in one request: pressed at `from`, then `swipe_plan`.
+    fn swipe(
+        &mut self,
+        from: Point,
+        to: Point,
+        duration: Duration,
+        hold: Duration,
+        rest: Duration,
+    ) -> Result<bool> {
+        let mut steps = press_plan(self.pointer, self.held != 0, from);
+        steps.extend(swipe_plan(from, to, self.scale, duration, hold, rest));
+        self.play(&steps)
     }
     fn input(&mut self, a: &Value) -> Result {
         let action = s(a, "action");
@@ -578,54 +817,119 @@ impl Control {
             self.subscriptions = subscriptions;
             self.forget();
         }
+        // The desktop sends the picture's size with every pointer request.
+        if a["width"].is_number() && a["height"].is_number() {
+            self.scale = scale(number(a, "width"), number(a, "height"));
+        }
         let delivered = match action {
+            // The desktop's mouse, live: a press, the points of a drag and
+            // the release, each as it happens. "t" is the desktop's clock in
+            // ms when the mouse did it, which a request that had to wait
+            // behind another one no longer tells by when it arrives.
             "touch" => {
-                let (x, y) = (number(a, "x"), number(a, "y"));
+                let at = (unit(number(a, "x")), unit(number(a, "y")));
+                let t = a["t"].as_f64().filter(|t| t.is_finite());
+                // How long the desktop's pointer had stood still at this point.
+                let still = match (t, self.touch_t) {
+                    (Some(now), Some(before)) if now >= before => {
+                        Some(Duration::from_secs_f64(((now - before) / 1000.0).min(60.0)))
+                    }
+                    _ => None,
+                };
+                let held = self.held != 0;
                 match s(a, "phase") {
-                    "down" => self.press(x, y)?,
-                    "up" => self.release(x, y)?,
+                    "down" => {
+                        self.touch_t = t;
+                        self.play(&press_plan(self.pointer, held, at))?
+                    }
+                    "up" if held => self.lift(at, still)?,
                     // The pointer left the window: a held button lets go where
                     // the pointer is, without moving it on.
-                    "cancel" if self.held != 0 => match self.last {
-                        Some((lx, ly, _)) => self.release(lx, ly)?,
-                        None => self.release(x, y)?,
-                    },
+                    "cancel" if held => {
+                        let here = self.pointer.unwrap_or(at);
+                        self.lift(here, still)?
+                    }
                     "cancel" => true,
                     // A pointer without a button presses nothing: it never
                     // carries one, and does not move a finger that is down.
-                    "hover" if self.held != 0 => false,
+                    "hover" if held => false,
+                    // A drag: the held pointer follows in bounded steps.
+                    "move" if held => {
+                        self.touch_t = t;
+                        self.play(&glide(self.pointer.unwrap_or(at), at, self.scale))?
+                    }
                     // Plain moves come with every mouse move over the picture;
-                    // report() paces them, and the desktop keeps only the
+                    // play() paces them, and the desktop keeps only the
                     // newest one waiting, so the last position always lands.
-                    "hover" => self.report(x, y, 0)?,
-                    _ => self.report(x, y, self.held)?,
+                    _ => self.play(&[Step {
+                        wait: PACE,
+                        at,
+                        buttons: 0,
+                    }])?,
                 }
             }
             "tap" => {
-                let (x, y) = (number(a, "x"), number(a, "y"));
-                let ok = self.press(x, y)?;
-                thread::sleep(HOLD);
-                ok && self.release(x, y)?
+                let at = (unit(number(a, "x")), unit(number(a, "y")));
+                let mut steps = press_plan(self.pointer, self.held != 0, at);
+                steps.push(Step {
+                    wait: HOLD,
+                    at,
+                    buttons: 0,
+                });
+                self.play(&steps)?
             }
+            // A whole swipe in one request: from (x, y) to (x2, y2) in
+            // `duration` seconds, after `hold` seconds still (a long press
+            // before a drag) and with `rest` seconds still before the lift
+            // (no fling).
             "swipe" => {
-                let (x, y) = (number(a, "x"), number(a, "y"));
-                let (ex, ey) = (number(a, "x2"), number(a, "y2"));
-                let mut ok = self.press(x, y)?;
-                let duration = Duration::from_secs_f64(number(a, "duration").clamp(0.05, 5.0));
-                let steps = (duration.as_millis() / DRAG_STEP.as_millis()).max(1) as u32;
-                for i in 1..=steps {
-                    let f = i as f64 / steps as f64;
-                    thread::sleep(DRAG_STEP);
-                    ok &= self.report(x + (ex - x) * f, y + (ey - y) * f, 1)?;
-                }
-                ok && self.release(ex, ey)?
+                let from = (unit(number(a, "x")), unit(number(a, "y")));
+                let to = (unit(number(a, "x2")), unit(number(a, "y2")));
+                let seconds = |key: &str, least: f64, most: f64| {
+                    let asked = number(a, key);
+                    Duration::from_secs_f64(if asked.is_finite() {
+                        asked.clamp(least, most)
+                    } else {
+                        least
+                    })
+                };
+                self.swipe(
+                    from,
+                    to,
+                    seconds("duration", 0.05, SWIPE_LIMIT),
+                    seconds("hold", 0.0, SWIPE_HOLD_LIMIT),
+                    seconds("rest", 0.0, SWIPE_REST_LIMIT),
+                )?
             }
+            // Back is a gesture on an iPhone, not a key: the swipe in from
+            // the left edge that iOS apps go back with.
+            "key" if s(a, "key") == "back" => self.swipe(
+                (EDGE_INSET, 0.5),
+                (BACK_SWIPE_TO, 0.5),
+                BACK_SWIPE,
+                Duration::ZERO,
+                Duration::ZERO,
+            )?,
             "key" => {
                 let hid = self.hid.as_mut().unwrap();
                 match s(a, "key") {
-                    // iOS goes home on Command-H from a hardware keyboard; it
-                    // ignores the consumer Home key.
+                    // iOS goes home on Command-H from a hardware keyboard, as
+                    // tried from this receiver. The consumer Home key it
+                    // ignored here was presumably AC Home (0x223), which
+                    // iphone-control found dead too; the App Switcher below
+                    // uses Menu (0x40), which it found to work.
                     "home" => hid.keys(0x08, 0x0B)?,
+                    // The system gestures as keys, which do not depend on a
+                    // drag starting on the right few points of an edge
+                    // (measured by iphone-control, see the constants above).
+                    "app_switcher" => {
+                        let first = hid.consumer(CONSUMER_HOME)?;
+                        thread::sleep(HOME_TWICE);
+                        first && hid.consumer(CONSUMER_HOME)?
+                    }
+                    "control_center" => hid.chord(CONSUMER_GLOBE, 0x06)?,
+                    "notifications" => hid.chord(CONSUMER_GLOBE, 0x11)?,
+                    "spotlight" => hid.consumer(CONSUMER_SEARCH)?,
                     "volume_up" => hid.consumer(0x00E9)?,
                     "volume_down" => hid.consumer(0x00EA)?,
                     "enter" => hid.keys(0, 0x28)?,
@@ -640,8 +944,30 @@ impl Control {
                     other => return Err(err(format!("The Bluetooth keyboard has no {other} key"))),
                 }
             }
+            // A physical key from the desktop: its Linux evdev code and the
+            // held modifiers as the HID modifier byte (bit 0 left Ctrl to
+            // bit 7 right GUI). The phone's own keyboard layout picks the
+            // character, so a German board types z, y and umlauts when the
+            // phone's hardware-keyboard layout is German too.
+            "scancode" => {
+                let hid = self.hid.as_mut().unwrap();
+                let modifiers = (a["modifiers"].as_u64().unwrap_or(0) & 0xFF) as u8;
+                let usage = a["code"]
+                    .as_u64()
+                    .and_then(|code| u16::try_from(code).ok())
+                    .and_then(bluetooth::evdev_usage);
+                match usage {
+                    // A modifier on its own goes as its modifier bit.
+                    Some(usage @ 0xE0..=0xE7) => hid.keys(modifiers | 1 << (usage - 0xE0), 0)?,
+                    Some(usage) => hid.keys(modifiers, usage)?,
+                    // Keys the keyboard does not have, such as media keys:
+                    // not worth an error for every press.
+                    None => return Ok(json!({"delivered":false,"skipped_keys":1})),
+                }
+            }
             // fill taps the field first elsewhere; here the field the pointer
-            // last pressed has the focus, so it types like text.
+            // last pressed has the focus, so it types like text. Characters
+            // go as US keys; the desktop sends typed keys as "scancode".
             "text" | "fill" => {
                 let hid = self.hid.as_mut().unwrap();
                 let mut skipped = 0;
@@ -679,11 +1005,12 @@ impl Airplay {
 fn capabilities(bluetooth: bool) -> Value {
     let mut c = json!({"transport":"wifi/airplay","evidence":"device","capture":false,"hierarchy":false,
         "live_touch":true,"atomic_trace":false,"max_contacts":1,"pinch":false,"fill":"types into the focused field",
-        "text":"US-layout keys","rotate":false,"exact_scroll":"pointer drag",
-        "keys":["home","volume_up","volume_down","enter","escape","backspace","tab","delete","right","left","down","up"],
-        "note":"A Bluetooth pointer with AssistiveTouch: one contact, live, once the phone is paired and listens (runtime.state bluetooth.listening). Screenshots come from the desktop window, not this session; runtime.observe and screen.* on this session answer an error."});
+        "text":"US-layout keys","scancode":"Linux evdev key codes, typed through the phone's own hardware-keyboard layout",
+        "rotate":false,"exact_scroll":"pointer drag",
+        "keys":["home","back","app_switcher","control_center","notifications","spotlight","volume_up","volume_down","enter","escape","backspace","tab","delete","right","left","down","up"],
+        "note":"A Bluetooth pointer with AssistiveTouch: one contact, live, once the phone is paired and listens (runtime.state bluetooth.listening). back is a swipe in from the left edge. app_switcher, control_center, notifications and spotlight are the consumer keys Jalrux's iphone-control found iOS to act on; they have not been tried from this receiver yet. Screenshots come from the desktop window, not this session; runtime.observe and screen.* on this session answer an error."});
     if !bluetooth {
-        for key in ["live_touch", "fill", "text", "exact_scroll"] {
+        for key in ["live_touch", "fill", "text", "scancode", "exact_scroll"] {
             c[key] = json!(false);
         }
         c["max_contacts"] = json!(0);
@@ -720,12 +1047,14 @@ mod tests {
 
     /// A pointer report: when, x, y, buttons.
     type Report = (Instant, f64, f64, u8);
-    /// A Bluetooth link that records each pointer report with its time.
+    /// A Bluetooth link that records each pointer report with its time, and
+    /// each key, consumer key and chord as text.
     #[derive(Clone, Default)]
     struct Fake {
         listening: Arc<AtomicBool>,
         subscriptions: Arc<AtomicU64>,
         reports: Arc<Mutex<Vec<Report>>>,
+        keys: Arc<Mutex<Vec<String>>>,
     }
     impl bluetooth::Link for Fake {
         fn listening(&self) -> bool {
@@ -741,10 +1070,25 @@ mod tests {
                 .push((Instant::now(), x, y, buttons));
             Ok(true)
         }
-        fn keys(&mut self, _modifiers: u8, _key: u8) -> Result<bool> {
+        fn keys(&mut self, modifiers: u8, key: u8) -> Result<bool> {
+            self.keys
+                .lock()
+                .unwrap()
+                .push(format!("key {modifiers:02x} {key:02x}"));
             Ok(true)
         }
-        fn consumer(&mut self, _usage: u16) -> Result<bool> {
+        fn consumer(&mut self, usage: u16) -> Result<bool> {
+            self.keys
+                .lock()
+                .unwrap()
+                .push(format!("consumer {usage:04x}"));
+            Ok(true)
+        }
+        fn chord(&mut self, usage: u16, key: u8) -> Result<bool> {
+            self.keys
+                .lock()
+                .unwrap()
+                .push(format!("chord {usage:04x} {key:02x}"));
             Ok(true)
         }
     }
@@ -763,6 +1107,9 @@ mod tests {
                 .map(|(_, x, y, b)| (x, y, b))
                 .collect()
         }
+        fn typed(&self) -> Vec<String> {
+            std::mem::take(&mut *self.keys.lock().unwrap())
+        }
     }
     fn control() -> (Control, Fake) {
         let fake = Fake::default();
@@ -774,6 +1121,66 @@ mod tests {
     }
     fn touch(phase: &str, x: f64, y: f64) -> Value {
         json!({"action":"touch","phase":phase,"x":x,"y":y})
+    }
+    const MS: fn(u64) -> Duration = Duration::from_millis;
+    /// A square screen, on which a share of the picture is a distance.
+    const SQUARE: Point = (1.0, 1.0);
+    /// What every sequence of pointer reports must keep to for iOS to read
+    /// it: a press and a release never move the pointer, a press waits for
+    /// the pointer to settle, a held pointer never jumps, and nothing goes
+    /// faster than the link. Gives the time from the first report to the last.
+    fn checked(start: Option<Point>, steps: &[Step]) -> Duration {
+        let (mut at, mut held, mut total) = (start, false, Duration::ZERO);
+        for (i, step) in steps.iter().enumerate() {
+            let down = step.buttons != 0;
+            assert!(step.wait >= PACE, "step {i} goes before the link is ready");
+            assert!(step.at.0.is_finite() && step.at.1.is_finite(), "step {i}");
+            assert!(
+                (0.0..=1.0).contains(&step.at.0) && (0.0..=1.0).contains(&step.at.1),
+                "step {i} is off the screen"
+            );
+            if down != held {
+                assert_eq!(
+                    Some(step.at),
+                    at,
+                    "step {i}: a press or release moved the pointer"
+                );
+            }
+            if down && !held {
+                assert!(
+                    step.wait >= SETTLE,
+                    "step {i}: pressed before the pointer settled"
+                );
+            }
+            if down && held {
+                assert!(
+                    reach(at.unwrap(), step.at, SQUARE) <= MAX_STEP + 1e-9,
+                    "step {i}: the held pointer jumped"
+                );
+            }
+            (at, held) = (Some(step.at), down);
+            if i > 0 {
+                total += step.wait;
+            }
+        }
+        assert!(!held, "the button is still down at the end");
+        total
+    }
+    /// The same rules for what reached the fake link, from where it started.
+    fn followed(start: Option<Point>, points: &[(f64, f64, u8)]) {
+        let steps: Vec<Step> = points
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y, buttons))| {
+                let pressed = buttons != 0 && (i == 0 || points[i - 1].2 == 0);
+                Step {
+                    wait: if pressed { SETTLE } else { PACE },
+                    at: (x, y),
+                    buttons,
+                }
+            })
+            .collect();
+        checked(start, &steps);
     }
 
     #[test]
@@ -811,7 +1218,13 @@ mod tests {
         // Resting where the pointer is, a press goes out at once.
         c.input(&touch("down", 0.4, 0.4)).unwrap();
         c.input(&touch("up", 0.4, 0.4)).unwrap();
-        assert_eq!(fake.points(), vec![(0.4, 0.4, 1), (0.4, 0.4, 0)]);
+        let tap = fake.take();
+        assert_eq!(
+            tap.iter().map(|r| (r.1, r.2, r.3)).collect::<Vec<_>>(),
+            vec![(0.4, 0.4, 1), (0.4, 0.4, 0)]
+        );
+        // A click whose release came at once is still held HOLD.
+        assert!(tap[1].0 - tap[0].0 >= HOLD);
         thread::sleep(SETTLE);
         // The phone reconnected: where its pointer is is unknown.
         fake.subscribe();
@@ -835,7 +1248,11 @@ mod tests {
         assert!(fake.points().is_empty());
         c.input(&touch("move", 0.3, 0.3)).unwrap();
         c.input(&touch("up", 0.3, 0.3)).unwrap();
-        assert_eq!(fake.points(), vec![(0.3, 0.3, 1), (0.3, 0.3, 0)]);
+        let drag = fake.points();
+        assert_eq!(drag.last(), Some(&(0.3, 0.3, 0)));
+        assert_eq!(drag[drag.len() - 2], (0.3, 0.3, 1));
+        assert!(drag[..drag.len() - 1].iter().all(|p| p.2 == 1));
+        followed(Some((0.2, 0.2)), &[&[(0.2, 0.2, 1)], &drag[..]].concat());
     }
 
     #[test]
@@ -861,16 +1278,12 @@ mod tests {
         c.input(&touch("move", 0.5, 0.6)).unwrap();
         // The release comes at a point the last move did not reach.
         c.input(&touch("up", 0.5, 0.4)).unwrap();
-        assert_eq!(
-            fake.points(),
-            vec![
-                (0.5, 0.8, 0),
-                (0.5, 0.8, 1),
-                (0.5, 0.6, 1),
-                (0.5, 0.4, 1),
-                (0.5, 0.4, 0)
-            ]
-        );
+        let drag = fake.points();
+        assert_eq!(drag[..2], [(0.5, 0.8, 0), (0.5, 0.8, 1)]);
+        // The jumps are cut into steps the phone follows, through the move's point.
+        assert!(drag.contains(&(0.5, 0.6, 1)));
+        assert_eq!(drag[drag.len() - 2..], [(0.5, 0.4, 1), (0.5, 0.4, 0)]);
+        followed(None, &drag);
         c.input(&touch("down", 0.5, 0.4)).unwrap();
         c.input(&touch("move", 0.5, 0.2)).unwrap();
         fake.take();
@@ -889,6 +1302,333 @@ mod tests {
         assert_eq!(swipe.last(), Some(&(0.5, 0.2, 0)));
         assert_eq!(swipe[swipe.len() - 2], (0.5, 0.2, 1));
         assert_eq!(swipe.iter().filter(|r| r.2 == 1).count(), swipe.len() - 2);
+        followed(Some((0.5, 0.2)), &swipe);
+    }
+
+    #[test]
+    fn a_release_after_a_rest_waits_as_long_as_the_mouse_did() {
+        let (mut c, fake) = control();
+        let stamped = |phase: &str, y: f64, t: f64| json!({"action":"touch","phase":phase,"x":0.5,"y":y,"t":t});
+        c.input(&stamped("down", 0.8, 1000.0)).unwrap();
+        c.input(&stamped("move", 0.5, 1100.0)).unwrap();
+        fake.take();
+        // The mouse rested 300 ms before it let go: the phone sees REST, no fling.
+        c.input(&stamped("up", 0.5, 1400.0)).unwrap();
+        let lift = fake.take();
+        assert_eq!(lift.len(), 1);
+        assert_eq!(lift[0].3, 0);
+        // Let go right after the move: the lift follows at once and flings.
+        c.input(&stamped("down", 0.8, 2000.0)).unwrap();
+        c.input(&stamped("move", 0.5, 2100.0)).unwrap();
+        let before = fake.take().last().unwrap().0;
+        c.input(&stamped("up", 0.5, 2102.0)).unwrap();
+        let lift = fake.take();
+        assert!(lift[0].0 - before < REST);
+    }
+
+    #[test]
+    fn system_keys_and_physical_keys_go_out_as_the_phone_takes_them() {
+        let (mut c, fake) = control();
+        let key =
+            |c: &mut Control, name: &str| c.input(&json!({"action":"key","key":name})).unwrap();
+        key(&mut c, "home");
+        key(&mut c, "app_switcher");
+        key(&mut c, "control_center");
+        key(&mut c, "notifications");
+        key(&mut c, "spotlight");
+        assert_eq!(
+            fake.typed(),
+            [
+                "key 08 0b",
+                "consumer 0040",
+                "consumer 0040",
+                "chord 029d 06",
+                "chord 029d 11",
+                "consumer 0221"
+            ]
+        );
+        // Back is the swipe in from the left edge.
+        key(&mut c, "back");
+        let back = fake.points();
+        assert_eq!(back[..2], [(EDGE_INSET, 0.5, 0), (EDGE_INSET, 0.5, 1)]);
+        assert_eq!(back.last(), Some(&(BACK_SWIPE_TO, 0.5, 0)));
+        followed(None, &back);
+        // Physical keys: Z on a German board is evdev KEY_Y, and the phone's
+        // layout makes it a z; Shift and AltGr go as modifier bits.
+        let scancode = |c: &mut Control, code: u64, modifiers: u64| {
+            c.input(&json!({"action":"scancode","code":code,"modifiers":modifiers}))
+                .unwrap()
+        };
+        scancode(&mut c, 21, 0);
+        scancode(&mut c, 16, 0x40);
+        scancode(&mut c, 42, 0);
+        assert_eq!(fake.typed(), ["key 00 1c", "key 40 14", "key 02 00"]);
+        // A key the keyboard does not have is skipped, not an error.
+        assert_eq!(scancode(&mut c, 113, 0)["skipped_keys"], 1);
+        assert!(fake.typed().is_empty());
+    }
+
+    #[test]
+    fn a_tap_presses_where_the_pointer_rests_and_holds() {
+        // From elsewhere: move, settle, press, hold, release, all at the point.
+        let mut tap = press_plan(Some((0.1, 0.1)), false, (0.5, 0.5));
+        tap.push(Step {
+            wait: HOLD,
+            at: (0.5, 0.5),
+            buttons: 0,
+        });
+        assert_eq!(tap.iter().map(|s| s.buttons).collect::<Vec<_>>(), [0, 1, 0]);
+        assert_eq!(checked(Some((0.1, 0.1)), &tap), SETTLE + HOLD);
+        // The pointer is there already: no move, which iOS would drop anyway.
+        let there = press_plan(Some((0.5, 0.5)), false, (0.5, 0.5));
+        assert_eq!(
+            there,
+            [Step {
+                wait: SETTLE,
+                at: (0.5, 0.5),
+                buttons: 1
+            }]
+        );
+        // Unknown pointer, as after the start: it is moved first.
+        assert_eq!(press_plan(None, false, (0.5, 0.5)).len(), 2);
+        // A button still held lets go where it is before the new press.
+        let again = press_plan(Some((0.2, 0.2)), true, (0.5, 0.5));
+        assert_eq!(
+            again[0],
+            Step {
+                wait: PACE,
+                at: (0.2, 0.2),
+                buttons: 0
+            }
+        );
+        assert_eq!(again.len(), 3);
+        // Requests may carry anything for a coordinate.
+        assert_eq!(
+            (
+                unit(-1.0),
+                unit(0.25),
+                unit(7.0),
+                unit(f64::NAN),
+                unit(f64::INFINITY)
+            ),
+            (0.0, 0.25, 1.0, 0.0, 0.0)
+        );
+    }
+
+    #[test]
+    fn a_drag_that_jumps_is_cut_into_steps_the_phone_can_follow() {
+        // A point a little further: one report.
+        assert_eq!(
+            glide((0.5, 0.5), (0.51, 0.52), SQUARE),
+            [Step {
+                wait: PACE,
+                at: (0.51, 0.52),
+                buttons: 1
+            }]
+        );
+        // The same point again: nothing, not a repeat.
+        assert!(glide((0.5, 0.5), (0.5, 0.5), SQUARE).is_empty());
+        // A flick that arrived as one jump over most of the screen.
+        let jump = glide((0.5, 0.9), (0.4, 0.1), SQUARE);
+        assert_eq!(jump.len(), 27);
+        assert_eq!(jump.last().unwrap().at, (0.4, 0.1));
+        let start = Step {
+            wait: PACE,
+            at: (0.5, 0.9),
+            buttons: 1,
+        };
+        for (a, b) in std::iter::once(&start).chain(&jump).zip(&jump) {
+            assert!(reach(a.at, b.at, SQUARE) <= MAX_STEP + 1e-9);
+            // Straight and even: each step goes the same way.
+            assert!(((b.at.1 - a.at.1) - (0.1 - 0.9) / 27.0).abs() < 1e-9);
+            assert!(((b.at.0 - a.at.0) - (0.4 - 0.5) / 27.0).abs() < 1e-9);
+        }
+        // Corner to corner stays well inside what the desktop waits for.
+        let whole = glide((0.0, 0.0), (1.0, 1.0), SQUARE);
+        assert!(PACE * whole.len() as u32 <= MS(300), "{}", whole.len());
+    }
+
+    #[test]
+    fn distances_are_a_fingers_on_a_screen_of_any_shape() {
+        // An iPhone 15 Pro's picture: 393 x 852 points at 3 pixels each.
+        let phone = scale(1179.0, 2556.0);
+        assert!((phone.0 - 393.0 / 852.0).abs() < 1e-9 && phone.1 == 1.0);
+        assert_eq!(scale(2556.0, 1179.0).0, 1.0);
+        // No size, as from a script: square.
+        assert_eq!(
+            (
+                scale(0.0, 0.0),
+                scale(f64::NAN, 5.0),
+                scale(f64::INFINITY, 5.0)
+            ),
+            (SQUARE, SQUARE, SQUARE)
+        );
+        // 10 points are the tap slop either way: 2.5 % of the width, 1.2 % of the height.
+        assert!(reach((0.5, 0.5), (0.5 + 9.0 / 393.0, 0.5), phone) <= TAP_SLOP);
+        assert!(reach((0.5, 0.5), (0.5 + 11.0 / 393.0, 0.5), phone) > TAP_SLOP);
+        assert!(reach((0.5, 0.5), (0.5, 0.5 + 9.0 / 852.0), phone) <= TAP_SLOP);
+        assert!(reach((0.5, 0.5), (0.5, 0.5 + 11.0 / 852.0), phone) > TAP_SLOP);
+        // A page swipe across the width takes as many reports as the same
+        // finger travel down the screen, not as many as the whole height.
+        assert_eq!(glide((0.9, 0.5), (0.1, 0.5), phone).len(), 13);
+        assert_eq!(glide((0.5, 0.9), (0.5, 0.1), phone).len(), 27);
+        // The desktop's picture size reaches the planner.
+        let (mut c, fake) = control();
+        c.input(
+            &json!({"action":"touch","phase":"down","x":0.9,"y":0.5,"width":1179,"height":2556}),
+        )
+        .unwrap();
+        fake.take();
+        c.input(
+            &json!({"action":"touch","phase":"move","x":0.1,"y":0.5,"width":1179,"height":2556}),
+        )
+        .unwrap();
+        assert_eq!(fake.take().len(), 13);
+    }
+
+    #[test]
+    fn a_release_lifts_where_the_pointer_is_and_keeps_the_fling_or_the_stop() {
+        let lifted = |from, to, tap, pressed_for, still| {
+            let mut steps = press_plan(Some(from), false, from);
+            steps.extend(lift_plan(from, to, SQUARE, tap, pressed_for, still));
+            checked(Some(from), &steps);
+            steps
+        };
+        let at = (0.5, 0.5);
+        // A quick click whose release was already waiting: held HOLD.
+        assert_eq!(
+            lifted(at, at, true, MS(0), Some(MS(3)))
+                .last()
+                .unwrap()
+                .wait,
+            HOLD
+        );
+        assert_eq!(lifted(at, at, true, MS(0), None).last().unwrap().wait, HOLD);
+        // Part of HOLD has passed since the press went out.
+        assert_eq!(
+            lifted(at, at, true, MS(30), Some(MS(0)))
+                .last()
+                .unwrap()
+                .wait,
+            MS(20)
+        );
+        // A long press that went out late keeps the button's time, bounded.
+        assert_eq!(
+            lifted(at, at, true, MS(0), Some(MS(700)))
+                .last()
+                .unwrap()
+                .wait,
+            MS(700)
+        );
+        assert_eq!(
+            lifted(at, at, true, MS(0), Some(MS(60_000)))
+                .last()
+                .unwrap()
+                .wait,
+            LONG_PRESS
+        );
+        // A drag let go while moving: the lift follows the last move at once.
+        let far = (0.5, 0.2);
+        assert_eq!(
+            lifted(far, far, false, MS(200), Some(MS(4)))
+                .last()
+                .unwrap()
+                .wait,
+            PACE
+        );
+        assert_eq!(
+            lifted(far, far, false, MS(200), None).last().unwrap().wait,
+            PACE
+        );
+        // The mouse paused before letting go: as long as it did, up to REST.
+        assert_eq!(
+            lifted(far, far, false, MS(200), Some(MS(40)))
+                .last()
+                .unwrap()
+                .wait,
+            MS(40)
+        );
+        assert_eq!(
+            lifted(far, far, false, MS(200), Some(MS(900)))
+                .last()
+                .unwrap()
+                .wait,
+            REST
+        );
+        // Let go somewhere else than the last move: the pointer goes there
+        // held, in bounded steps, and lifts at that same point at speed.
+        let steps = lift_plan(
+            (0.5, 0.5),
+            (0.5, 0.2),
+            SQUARE,
+            false,
+            MS(200),
+            Some(MS(900)),
+        );
+        assert_eq!(steps.len(), 11);
+        assert!(steps[..10].iter().all(|s| s.buttons == 1));
+        assert_eq!(steps[9].at, (0.5, 0.2));
+        assert_eq!(
+            steps[10],
+            Step {
+                wait: PACE,
+                at: (0.5, 0.2),
+                buttons: 0
+            }
+        );
+        // A tap let go a hair aside still gets its HOLD.
+        let steps = lift_plan((0.5, 0.5), (0.505, 0.5), SQUARE, true, MS(10), Some(MS(1)));
+        assert_eq!(steps.len(), 2);
+        assert_eq!(steps[1].wait, HOLD - MS(10) - PACE);
+    }
+
+    #[test]
+    fn a_scripted_swipe_is_a_straight_timed_path() {
+        let swipe = |from, to, ms, hold, rest| {
+            let mut steps = press_plan(None, false, from);
+            let plan = swipe_plan(from, to, SQUARE, MS(ms), MS(hold), MS(rest));
+            steps.extend(plan.clone());
+            (checked(None, &steps), plan)
+        };
+        // The back swipe: 250 ms from the left edge, one report per DRAG_STEP.
+        let (total, plan) = swipe((0.0, 0.5), (0.6, 0.5), 250, 0, 0);
+        assert_eq!(plan.len(), 22);
+        assert_eq!(plan[20].at, (0.6, 0.5));
+        assert_eq!(plan[21].buttons, 0);
+        // press settle + 21 moves + lift, within a few ms of what was asked.
+        let moving = total - SETTLE - PACE;
+        assert!(moving >= MS(240) && moving <= MS(250), "{moving:?}");
+        // Even speed: every step as far as the one before.
+        for pair in plan[..21].windows(2) {
+            assert!((pair[1].at.0 - pair[0].at.0 - 0.6 / 21.0).abs() < 1e-9);
+            assert_eq!(pair[1].wait, pair[0].wait);
+        }
+        // Too fast for a finger: it takes the time bounded steps need.
+        let (total, plan) = swipe((0.5, 1.0), (0.5, 0.0), 50, 0, 0);
+        assert_eq!(plan.len(), 35);
+        assert!(total >= SETTLE + PACE * 34);
+        // A long press before the drag, and a rest before the lift.
+        let (_, plan) = swipe((0.3, 0.3), (0.3, 0.6), 240, 600, 150);
+        assert_eq!(plan[0].wait, MS(600));
+        assert_eq!(plan[1].wait, MS(12));
+        assert_eq!(plan.last().unwrap().wait, MS(150));
+        // The longest one played still answers well before the runtime
+        // worker's 25 s.
+        let limit = Duration::from_secs_f64;
+        let mut longest = press_plan(None, false, (0.0, 0.0));
+        longest.extend(swipe_plan(
+            (0.0, 0.0),
+            (1.0, 1.0),
+            SQUARE,
+            limit(SWIPE_LIMIT),
+            limit(SWIPE_HOLD_LIMIT),
+            limit(SWIPE_REST_LIMIT),
+        ));
+        assert!(checked(None, &longest) < MS(7500));
+        // No distance: a press held for the duration, then let go.
+        let (_, plan) = swipe((0.5, 0.5), (0.5, 0.5), 100, 0, 0);
+        assert!(plan.iter().all(|s| s.at == (0.5, 0.5)));
+        assert_eq!(plan.last().unwrap().buttons, 0);
     }
 
     #[test]
@@ -898,11 +1638,14 @@ mod tests {
         assert_eq!(none["max_contacts"], 0);
         assert_eq!(none["keys"], json!([]));
         assert_eq!(none["text"], false);
+        assert_eq!(none["scancode"], false);
         assert_eq!(none["fill"], false);
         let served = capabilities(true);
         assert_eq!(served["live_touch"], true);
         assert_eq!(served["max_contacts"], 1);
-        assert_eq!(served["keys"].as_array().unwrap().len(), 12);
+        assert_eq!(served["rotate"], false);
+        assert_eq!(served["keys"].as_array().unwrap().len(), 17);
+        assert!(served["scancode"].is_string());
         let mut c = Control::new(None, "Bluetooth is off".into());
         assert_eq!(
             c.input(&touch("hover", 0.5, 0.5)).unwrap()["delivered"],
