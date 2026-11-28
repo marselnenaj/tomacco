@@ -4,7 +4,7 @@ Notable changes per release. The [release notes](docs/RELEASE_NOTES.md) summaris
 release. Versions follow [semantic versioning](https://semver.org) for the `tomaccoctl`
 operations and their JSON results.
 
-## Unreleased
+## 1.6.0 — 2026-11-28
 
 ### Security
 - **Safe MCP default.** Without an `agent_policy`, an MCP agent now gets `no_destructive` instead of `full`: it reads,
@@ -31,10 +31,11 @@ operations and their JSON results.
   floats. Home on an AirPlay iPhone that is not paired says how to pair **Tomacco** and turn on AssistiveTouch.
 
 ### Changed
-- **AirPlay gestures.** Swipes, flicks and scrolling land on the iPhone: a drag that jumps is cut into steps the phone
+- **AirPlay gestures.** Swipes, flicks and scrolling are paced for the iPhone: a drag that jumps is cut into steps the phone
   can follow, the finger lifts where the last move ended, a release after a rest stops instead of flinging, and the
   wheel scrolls with a short swipe in the middle of the screen. A press near an edge goes down on the edge, where iOS
   starts its edge gestures. Ported from Oma iPhone, following the findings of Jalrux's iphone-control (MIT).
+  Contract-tested, not yet hardware-qualified on an iPhone.
 - **AirPlay keys.** Back (a swipe in from the left edge, also on the mouse's back button and Ctrl+Shift+B), the App
   Switcher (Ctrl+Shift+A), Notification Center (Ctrl+Shift+N), Control Center (Ctrl+Shift+C) and Spotlight
   (`runtime.input` only), and Home on Ctrl+Shift+H. Typing sends the physical keys, so the phone's own keyboard layout
