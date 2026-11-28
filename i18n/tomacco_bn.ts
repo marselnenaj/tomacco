@@ -4118,6 +4118,10 @@ SSH আপনার বিদ্যমান কী ও পরিচিত হ�
         <source>AirPlay code: %1</source>
         <translation>AirPlay কোড: %1</translation>
     </message>
+    <message>
+        <source>To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility &gt; Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again.</source>
+        <translation>iPhone নিয়ন্ত্রণ করতে, এর Bluetooth সেটিংসে “Tomacco” পেয়ার করুন এবং অ্যাক্সেসিবিলিটি &gt; টাচ থেকে AssistiveTouch চালু করুন। মিররিং শুরু হওয়ার পর দুই মিনিট পেয়ারিং খোলা থাকে; পরে পেয়ার করতে, স্ক্রিন মিররিং-এ আবার Tomacco বেছে নিন।</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

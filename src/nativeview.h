@@ -6,6 +6,7 @@
 #include <QQueue>
 #include <QJsonObject>
 #include <QTimer>
+#include <QElapsedTimer>
 
 class VideoDecoder;
 class NativeView : public QQuickItem {
@@ -45,7 +46,9 @@ signals:
     void sourceSizeChanged();
     void contentRectChanged();
     void statisticsChanged();
-    void inputError(const QString &message);
+    // `code` is the runtime's error code where it gave one, such as
+    // bluetooth_not_paired, so the desktop can say what to do in its own words.
+    void inputError(const QString &message,const QString &code=QString());
 protected:
     QSGNode *updatePaintNode(QSGNode *,UpdatePaintNodeData *) override;
     void geometryChange(const QRectF &,const QRectF &) override;
@@ -58,9 +61,16 @@ protected:
     bool pointerFollowsHover() const;
     void updatePointerCursor();
     void keyPressEvent(QKeyEvent *) override;
+    void keyReleaseEvent(QKeyEvent *) override;
+    void focusOutEvent(QFocusEvent *) override;
     void wheelEvent(QWheelEvent *) override;
 private:
     void touch(const QPointF &,const QString &);
+    // What the session's input_capabilities offer: a key name in its keys,
+    // and whether it types physical keys (AirPlay's scancode).
+    bool offersKey(const QString &) const;
+    bool typesPhysicalKeys() const;
+    void backSwipe();
     void flushWheel();
     void finishWheel();
     void nextInput();
@@ -72,13 +82,23 @@ private:
     QImage m_image;
     bool m_dirty=false,m_pressed=false,m_hasTouch=false;
     QPointF m_lastPoint,m_lastTarget;
+    // How far the press in progress was moved to reach an edge, 0..1 of the
+    // picture (AirPlay only, see edgeSnapped in nativeview.cpp).
+    QPointF m_edgeShift;
     quint64 m_frames=0,m_previousFrames=0;
     quint64 m_generation=0;
     double m_fps=0;
     QQueue<QJsonObject> m_inputs;
     QLocalSocket m_control;
     QTimer m_inputTimeout,m_statistics,m_wheelFrame,m_wheelEnd;
+    // A wheel burst: where its finger goes down, the scrolling not sent yet,
+    // and whether the finger is down (on AirPlay only once the burst is
+    // longer than a tap).
     QPointF m_wheelPoint,m_wheelDelta;
     bool m_wheelActive=false;
+    // Stamps every AirPlay touch, so the runtime knows how long the pointer rested.
+    QElapsedTimer m_clock;
+    // Whether AltGr (right Alt) is held: Qt's modifier flags do not tell it from left Alt.
+    bool m_altGr=false;
     QByteArray m_response;
 };

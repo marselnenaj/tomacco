@@ -4134,6 +4134,10 @@ SSH usa le tue chiavi esistenti e l&apos;identità host nota.</translation>
         <source>AirPlay code: %1</source>
         <translation>Codice AirPlay: %1</translation>
     </message>
+    <message>
+        <source>To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility &gt; Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again.</source>
+        <translation>Per controllare l’iPhone, abbina “Tomacco” nelle sue impostazioni Bluetooth e attiva AssistiveTouch in Accessibilità &gt; Tocco. L’abbinamento è aperto per due minuti dopo l’avvio della duplicazione; per abbinarlo più tardi, scegli di nuovo Tomacco in Duplica schermo.</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>

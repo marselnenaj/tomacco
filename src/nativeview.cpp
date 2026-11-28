@@ -10,6 +10,7 @@
 #include <QKeyEvent>
 #include <QtEndian>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -136,8 +137,57 @@ private:
     QImage pool[3];
 };
 
+// ---- AirPlay gesture tuning: the desktop's share of it. The pointer's own
+// timings are in the runtime (native/runtime/airplay.rs). Distances are
+// shares of the picture. Where a number comes from Jalrux's iphone-control
+// (MIT, https://github.com/Jalrux/iphone-control, geometry.py, measured on an
+// iPhone 15 Pro with iOS 26.5.2), it says so. Android and WebDriverAgent
+// sessions use none of this. ----
+// A press this close to an edge of the picture goes down on the edge itself,
+// where iOS starts its edge gestures: up from the home indicator, down from
+// the top corners, back from the left. The bands are thinner than anything an
+// app puts there (the home indicator's strip is 34 points of 852, a control
+// at least 44 points wide), so a tap in them still hits what it would have.
+static constexpr double EdgeBandBottom=.02,EdgeBandTop=.015,EdgeBandSide=.015;
+// How far inside the edge such a press lands: the 1 to 2 points at which
+// WebDriverAgent's edge swipes start (geometry.py back_swipe, edge_swipe).
+static constexpr double EdgeInset=.002;
+// The wheel scrolls by dragging a finger. It goes down inside this middle part
+// of the picture, because a drag that starts lower goes Home and one that
+// starts higher opens Notification Center (geometry.py scroll: 12 % from the
+// top and bottom, 5 % from the sides).
+static constexpr double ScrollSafeX=.05,ScrollSafeY=.12;
+// The finger goes down only once a wheel burst is longer than this. A shorter
+// drag stays inside iOS's touch slop of about 10 points and would be a tap on
+// whatever is under the pointer (geometry.py MIN_SCROLL_PT: 20 points of 852).
+static constexpr double ScrollSlop=.025;
+// The finger lifts this long after the last wheel event: at rest, so the list
+// stops where it was scrolled to and does not fling. The runtime needs 120 ms
+// between the last move and the lift for that (its REST, geometry.py
+// REST_HOLD_MS), and the last move goes out up to one 16 ms wheel frame after
+// the last event. A touchpad that says its fingers left lifts at once and
+// keeps its fling. Other transports keep their 100 ms.
+static constexpr int WheelRestMs=140,WheelEndMs=100;
+
+// Where a press at (x, y), 0..1 of the picture, goes down: on the edge when it
+// is within that edge's band.
+static QPointF edgeSnapped(double x,double y) {
+    if(x<EdgeBandSide)x=EdgeInset;else if(x>1-EdgeBandSide)x=1-EdgeInset;
+    if(y<EdgeBandTop)y=EdgeInset;else if(y>1-EdgeBandBottom)y=1-EdgeInset;
+    return {x,y};
+}
+// Where the wheel's finger goes down for a pointer at `point`: as near to it
+// as the safe middle of `rect` allows.
+static QPointF scrollStart(const QPointF &point,const QRectF &rect) {
+    const double mx=rect.width()*ScrollSafeX,my=rect.height()*ScrollSafeY;
+    return {std::clamp(point.x(),rect.left()+mx,rect.right()-mx),std::clamp(point.y(),rect.top()+my,rect.bottom()-my)};
+}
+
 NativeView::NativeView(QQuickItem *parent):QQuickItem(parent),m_decoder(new VideoDecoder) {
-    setFlag(ItemHasContents);setAcceptedMouseButtons(Qt::LeftButton);setActiveFocusOnTab(true);
+    // The left button is the finger; the back button is back where the
+    // session offers it (mousePressEvent ignores it everywhere else).
+    setFlag(ItemHasContents);setAcceptedMouseButtons(Qt::LeftButton|Qt::BackButton);setActiveFocusOnTab(true);
+    m_clock.start();
     m_decoder->moveToThread(&m_thread);
     connect(&m_thread,&QThread::finished,m_decoder,&QObject::deleteLater);
     connect(m_decoder,&VideoDecoder::ready,this,[this](quint64 generation){
@@ -151,7 +201,7 @@ NativeView::NativeView(QQuickItem *parent):QQuickItem(parent),m_decoder(new Vide
     m_statistics.setInterval(1000);connect(&m_statistics,&QTimer::timeout,this,[this]{m_fps=double(m_frames-m_previousFrames);m_previousFrames=m_frames;emit statisticsChanged();});m_statistics.start();
     m_wheelFrame.setSingleShot(true);m_wheelFrame.setInterval(16);
     connect(&m_wheelFrame,&QTimer::timeout,this,&NativeView::flushWheel);
-    m_wheelEnd.setSingleShot(true);m_wheelEnd.setInterval(100);
+    m_wheelEnd.setSingleShot(true);m_wheelEnd.setInterval(WheelEndMs);
     connect(&m_wheelEnd,&QTimer::timeout,this,&NativeView::finishWheel);
     connect(this,&QQuickItem::visibleChanged,this,[this]{if(!isVisible())finishWheel();});
     m_inputTimeout.setSingleShot(true);m_inputTimeout.setInterval(5000);
@@ -164,7 +214,7 @@ NativeView::NativeView(QQuickItem *parent):QQuickItem(parent),m_decoder(new Vide
         m_response+=m_control.readAll();if(m_response.size()>2*1024*1024){emit inputError(QCoreApplication::translate("NativeView","The runtime response is too large"));finishInput();return;}
         if(!m_response.contains('\n'))return;
         auto response=QJsonDocument::fromJson(m_response).object();
-        if(!response.value("ok").toBool())emit inputError(response.value("error").toObject().value("message").toString(QCoreApplication::translate("NativeView","Input failed")));
+        if(!response.value("ok").toBool()){const auto error=response.value("error").toObject();emit inputError(error.value("message").toString(QCoreApplication::translate("NativeView","Input failed")),error.value("code").toString());}
         finishInput();
     });
     connect(&m_control,&QLocalSocket::errorOccurred,this,[this]{emit inputError(m_control.errorString());finishInput();});
@@ -184,6 +234,8 @@ void NativeView::setSession(const QVariantMap &session) {
     auto socket=session.value("video_socket").toString();m_state=socket.isEmpty()?"disconnected":"connecting";
     // A Bluetooth pointer follows the mouse without a button pressed too.
     setAcceptHoverEvents(pointerFollowsHover());
+    m_wheelEnd.setInterval(pointerFollowsHover()?WheelRestMs:WheelEndMs);
+    m_edgeShift={};m_altGr=false;
     updatePointerCursor();
     const auto generation=++m_generation;
     auto format=session.value("codec").toString();
@@ -227,7 +279,34 @@ void NativeView::touch(const QPointF &point,const QString &phase) {
     auto rect=contentRect();if(rect.isEmpty())return;
     m_lastPoint=point;
     m_lastTarget={std::clamp((point.x()-rect.x())/rect.width(),0.0,1.0),std::clamp((point.y()-rect.y())/rect.height(),0.0,1.0)};m_hasTouch=true;
-    sendInput({{"action","touch"},{"phase",phase},{"x",m_lastTarget.x()},{"y",m_lastTarget.y()}});
+    if(!pointerFollowsHover()){sendInput({{"action","touch"},{"phase",phase},{"x",m_lastTarget.x()},{"y",m_lastTarget.y()}});return;}
+    // A press in an edge band goes down on the edge, and the rest of that
+    // touch is shifted by as much: a click still lifts where it pressed and
+    // stays a tap, and a drag keeps its length.
+    QPointF at=m_lastTarget;
+    if(phase=="down"){const auto snapped=edgeSnapped(at.x(),at.y());m_edgeShift=snapped-at;at=snapped;}
+    else if(phase!="hover")at={std::clamp(at.x()+m_edgeShift.x(),0.0,1.0),std::clamp(at.y()+m_edgeShift.y(),0.0,1.0)};
+    if(phase=="up" || phase=="cancel")m_edgeShift={};
+    // "t": when the mouse did this. Requests wait for one another, so the
+    // runtime cannot tell from their arrival how long the pointer rested
+    // before the button came up, which decides between a fling and a stop.
+    sendInput({{"action","touch"},{"phase",phase},{"x",at.x()},{"y",at.y()},{"t",double(m_clock.elapsed())}});
+}
+bool NativeView::offersKey(const QString &name) const {
+    return m_session.value("input_capabilities").toMap().value("keys").toList().contains(name);
+}
+// The capability says how the phone types them; a session that does not
+// report it gets characters as before.
+bool NativeView::typesPhysicalKeys() const {
+    const auto scancode=m_session.value("input_capabilities").toMap().value("scancode");
+    return scancode.isValid() && scancode.toBool();
+}
+// Back where it is a gesture, as on an iPhone over AirPlay: the runtime plays
+// one swipe in from the left edge at its own pace. Not while a finger is down.
+void NativeView::backSwipe() {
+    if(m_pressed || contentRect().isEmpty())return;
+    finishWheel();
+    sendInput({{"action","key"},{"key","back"}});
 }
 void NativeView::insertText(const QString &text) {
     if(!m_hasTouch){emit inputError(QCoreApplication::translate("NativeView","Click the text field in the app first"));return;}
@@ -237,9 +316,15 @@ void NativeView::beginTouch(const QPointF &point) {if(contentRect().isEmpty())re
 void NativeView::moveTouch(const QPointF &point) {if(m_pressed)touch(point,"move");}
 void NativeView::endTouch(const QPointF &point) {if(m_pressed)touch(point,"up");m_pressed=false;}
 void NativeView::cancelTouch() {if(m_pressed)touch(m_lastPoint,"cancel");m_pressed=false;}
-void NativeView::mousePressEvent(QMouseEvent *e) {if(!contentRect().contains(e->position())){e->ignore();return;}beginTouch(e->position());e->accept();}
+void NativeView::mousePressEvent(QMouseEvent *e) {
+    if(!contentRect().contains(e->position())){e->ignore();return;}
+    if(e->button()==Qt::BackButton && pointerFollowsHover() && offersKey("back")){backSwipe();e->accept();return;}
+    if(e->button()!=Qt::LeftButton){e->ignore();return;}
+    beginTouch(e->position());e->accept();
+}
 void NativeView::mouseMoveEvent(QMouseEvent *e) {moveTouch(e->position());e->accept();}
-void NativeView::mouseReleaseEvent(QMouseEvent *e) {endTouch(e->position());e->accept();}
+// The back button coming up must not lift a finger the left button holds.
+void NativeView::mouseReleaseEvent(QMouseEvent *e) {if(e->button()==Qt::LeftButton)endTouch(e->position());e->accept();}
 void NativeView::mouseUngrabEvent() {cancelTouch();}
 bool NativeView::pointerFollowsHover() const {return m_session.value("transport")=="wifi/airplay";}
 // The phone moves its own pointer by relative steps with its own acceleration,
@@ -251,23 +336,59 @@ void NativeView::updatePointerCursor() {
 }
 bool NativeView::saveFrame(const QString &path) const {return !m_image.isNull() && m_image.save(path,"PNG");}
 void NativeView::hoverMoveEvent(QHoverEvent *e) {
-    // Wheel scrolling holds a synthetic finger too. Letting hover through
-    // would drag that finger back to the desktop cursor between wheel moves.
-    if(pointerFollowsHover() && !m_pressed && !m_wheelActive && contentRect().contains(e->position()))touch(e->position(),"hover");
+    // Wheel scrolling holds a synthetic finger too, or is about to (a burst
+    // still within the tap slop). Letting hover through would drag that
+    // finger back to the desktop cursor between wheel moves.
+    const bool wheeling=m_wheelActive || !m_wheelDelta.isNull();
+    if(pointerFollowsHover() && !m_pressed && !wheeling && contentRect().contains(e->position()))touch(e->position(),"hover");
     e->accept();
 }
 // Leaving the picture without a button: the phone's pointer stays where it is
 // and the next entry moves it from there, not by the jump across the window.
 void NativeView::hoverLeaveEvent(QHoverEvent *e) {
-    if(pointerFollowsHover() && !m_pressed && !m_wheelActive && m_hasTouch)touch(m_lastPoint,"cancel");
+    if(pointerFollowsHover() && !m_pressed && !m_wheelActive && m_wheelDelta.isNull() && m_hasTouch)touch(m_lastPoint,"cancel");
     e->accept();
 }
+// The physical key: on Wayland and X11 the native scan code is the XKB
+// keycode, the Linux evdev code plus 8. 0 when there is none, such as for a
+// synthesized event.
+static int evdevCode(const QKeyEvent *e) {return e->nativeScanCode()>8?int(e->nativeScanCode())-8:0;}
+static constexpr int RightAlt=100;
+static bool isModifierKey(int code) {
+    switch(code){case 29:case 42:case 54:case 56:case 97:case RightAlt:case 125:case 126:return true;default:return false;}
+}
 void NativeView::keyPressEvent(QKeyEvent *e) {
+    if(typesPhysicalKeys()) {
+        const auto modifiers=e->modifiers()&~Qt::KeypadModifier;
+        const int code=evdevCode(e);
+        if(code==RightAlt)m_altGr=true;
+        // Ctrl and Super stay with the desktop: its shortcuts, such as the
+        // phone's Home on Ctrl+Shift+H, and the window's own.
+        if(modifiers&(Qt::ControlModifier|Qt::MetaModifier)){e->ignore();return;}
+        // A modifier on its own types nothing; it goes along with the next key.
+        if(isModifierKey(code)){e->accept();return;}
+        if(code) {
+            // The key itself, not its character: the phone's hardware-keyboard
+            // layout makes the character, so z, y and umlauts come out right
+            // when it matches the PC's. Modifiers go as the HID modifier byte.
+            // Escape and Home are keys like any other here: the phone's Home
+            // is Ctrl+Shift+H, not Pos1, which moves the cursor in a field.
+            int hid=0;
+            if(modifiers&Qt::ShiftModifier)hid|=0x02;
+            if(modifiers&Qt::AltModifier)hid|=0x04;
+            if(m_altGr || modifiers&Qt::GroupSwitchModifier)hid|=0x40;
+            sendInput({{"action","scancode"},{"code",code},{"modifiers",hid}});
+            e->accept();return;
+        }
+    }
     static const QHash<int,QString> keys={{Qt::Key_Return,"enter"},{Qt::Key_Enter,"enter"},{Qt::Key_Backspace,"backspace"},{Qt::Key_Delete,"delete"},{Qt::Key_Escape,"escape"},{Qt::Key_Tab,"tab"},{Qt::Key_Left,"left"},{Qt::Key_Right,"right"},{Qt::Key_Up,"up"},{Qt::Key_Down,"down"},{Qt::Key_Home,"home"}};
     if(keys.contains(e->key()))sendInput({{"action","key"},{"key",keys[e->key()]}});
     else if(!e->text().isEmpty() && !(e->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier)))sendInput({{"action","text"},{"text",e->text()}});
     else {e->ignore();return;}e->accept();
 }
+void NativeView::keyReleaseEvent(QKeyEvent *e) {if(evdevCode(e)==RightAlt)m_altGr=false;e->ignore();}
+// A release that goes to another window would leave AltGr held here.
+void NativeView::focusOutEvent(QFocusEvent *e) {m_altGr=false;QQuickItem::focusOutEvent(e);}
 void NativeView::wheelEvent(QWheelEvent *e) {
     const auto rect=contentRect();
     // Ctrl+wheel belongs to whatever surrounds the device, such as the zoom of
@@ -278,7 +399,12 @@ void NativeView::wheelEvent(QWheelEvent *e) {
     const QPointF delta=!e->pixelDelta().isNull() ? QPointF(e->pixelDelta())
         : QPointF(e->angleDelta().x()/120.0*rect.width()*.09,e->angleDelta().y()/120.0*rect.height()*.09);
     if(!delta.isNull()) {
-        if(!m_wheelActive){m_wheelPoint=e->position();m_wheelActive=true;touch(m_wheelPoint,"down");}
+        // On an iPhone over AirPlay the wheel is a short swipe in the middle
+        // of the screen, which never goes Home or opens Notification Center
+        // by accident; its finger goes down near the pointer once the burst
+        // is longer than a tap (flushWheel). Other sessions drag at once.
+        if(pointerFollowsHover()){if(!m_wheelActive && m_wheelDelta.isNull())m_wheelPoint=scrollStart(e->position(),rect);}
+        else if(!m_wheelActive){m_wheelPoint=e->position();m_wheelActive=true;touch(m_wheelPoint,"down");}
         m_wheelDelta+=delta;
         // Bound unsent movement as well as the existing coalesced touch queue.
         m_wheelDelta.setX(std::clamp(m_wheelDelta.x(),-rect.width()*.8,rect.width()*.8));
@@ -290,9 +416,15 @@ void NativeView::wheelEvent(QWheelEvent *e) {
     e->accept();
 }
 void NativeView::flushWheel() {
-    if(!m_wheelActive || m_wheelDelta.isNull())return;
+    if(m_wheelDelta.isNull() || (!m_wheelActive && !pointerFollowsHover()))return;
     const auto rect=contentRect().adjusted(1,1,-1,-1);
     if(rect.isEmpty()){m_wheelDelta={};return;}
+    if(!m_wheelActive) {
+        // Not a drag yet: the scrolling so far would be a tap. It stays for
+        // the next wheel event, or goes with the burst (finishWheel).
+        if(std::abs(m_wheelDelta.x())+std::abs(m_wheelDelta.y())<rect.height()*ScrollSlop)return;
+        m_wheelActive=true;touch(m_wheelPoint,"down");
+    }
     const auto next=m_wheelPoint+m_wheelDelta;
     const QPointF bounded(std::clamp(next.x(),rect.left(),rect.right()),std::clamp(next.y(),rect.top(),rect.bottom()));
     if(bounded!=m_wheelPoint){m_wheelPoint=bounded;touch(m_wheelPoint,"move");}

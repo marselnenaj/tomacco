@@ -24,6 +24,22 @@ operations and their JSON results.
 - **Own loopback listeners.** The AirPlay video input and the virtual iPhone's lldb bridge accept connections from
   your user only.
 
+### Fixed
+- **The device window's rail.** It shows only the buttons the session can act on, from the runtime's
+  `input_capabilities`: no Rotate for an iPhone over AirPlay, Back where the session has it. Success and error notices
+  appear in the device window too, where they were only in the main window, hidden or behind it while the device
+  floats. Home on an AirPlay iPhone that is not paired says how to pair **Tomacco** and turn on AssistiveTouch.
+
+### Changed
+- **AirPlay gestures.** Swipes, flicks and scrolling land on the iPhone: a drag that jumps is cut into steps the phone
+  can follow, the finger lifts where the last move ended, a release after a rest stops instead of flinging, and the
+  wheel scrolls with a short swipe in the middle of the screen. A press near an edge goes down on the edge, where iOS
+  starts its edge gestures. Ported from Oma iPhone, following the findings of Jalrux's iphone-control (MIT).
+- **AirPlay keys.** Back (a swipe in from the left edge, also on the mouse's back button and Ctrl+Shift+B), the App
+  Switcher (Ctrl+Shift+A), Notification Center (Ctrl+Shift+N), Control Center (Ctrl+Shift+C) and Spotlight
+  (`runtime.input` only), and Home on Ctrl+Shift+H. Typing sends the physical keys, so the phone's own keyboard layout
+  makes the characters. `runtime.input` takes `scancode`, `t` on touches and `hold` and `rest` on swipes.
+
 ## 1.5.0 — 2026-11-08
 
 `tomaccoctl` now has one typed API of 296 operations.

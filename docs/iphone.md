@@ -365,9 +365,32 @@ AirPlay carries no input. For that, the session serves a Bluetooth LE mouse and 
    Mirroring and choose Tomacco again. A phone paired before connects without this.
 
 The phone's pointer then sits where the mouse is over the picture: a click is a tap, and a drag
-with the button held is a swipe. Typed text goes through a US keyboard layout, Home sends
-Command-H, and the side buttons work. A mouse has one pointer, so there is no pinch or other
-gesture with several fingers.
+with the button held is a swipe. A fast drag is cut into steps the phone can follow and lifts
+where it ended, so a flick flings; let the mouse rest before letting go and the list stops
+instead. A press within a few points of an edge goes down on the edge itself, where iOS starts
+its edge gestures. Scrolling with the wheel or the touchpad becomes a short swipe in the middle
+of the screen, so it never goes Home or opens Notification Center by accident. Turn off
+**Drag Lock** in the AssistiveTouch settings, or drags stick. A mouse has one pointer, so there
+is no pinch or other gesture with several fingers.
+
+Typing in the window sends the keys themselves, so the phone's own hardware-keyboard layout
+makes the characters: set it to your keyboard's layout under **Settings > General > Keyboard >
+Hardware Keyboard**. Text from an agent (`text`, `fill`) goes through a US layout. The side
+buttons work. These keys and shortcuts reach the phone while its window or the docked device
+is active:
+
+| Key | On the iPhone |
+| --- | --- |
+| Ctrl+Shift+H | Home (Command-H) |
+| Ctrl+Shift+B, or the mouse's back button | back: a swipe in from the left edge |
+| Ctrl+Shift+A | the App Switcher |
+| Ctrl+Shift+N | Notification Center |
+| Ctrl+Shift+C | Control Center |
+
+The App Switcher, Notification Center, Control Center and Spotlight (`spotlight`, for
+`runtime.input` only) use the consumer keys that [Jalrux's iphone-control](https://github.com/Jalrux/iphone-control)
+found iOS to act on; they have not been tried from this receiver yet. An iPhone does not turn
+on request, so the device window has no Rotate button for it.
 
 If the phone stops listening, for example after a Bluetooth reconnect, the pointer lets go of any
 button it held, and the next press first moves there and rests. Without Bluetooth the session
@@ -386,6 +409,9 @@ phone with `bluetoothctl remove ADDRESS`, then pair again.
 
 The device window floats beside your work. The pin on its rail keeps it above the other
 windows. Under Hyprland it is pinned through `hyprctl`, so it also shows on every workspace.
+Its rail shows only the buttons the session can act on, and what happens (a saved screenshot,
+an input the phone did not take) shows in the window itself. Over AirPlay, Home on a phone that
+is not paired says how to pair it.
 
 ## Flutter, Xcode projects, crash reports and the App Store
 

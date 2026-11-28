@@ -219,8 +219,14 @@ an engine built from them, see the next section.
 [Jalrux's iphone-control](https://github.com/Jalrux/iphone-control) (MIT) measured how iOS
 treats a Bluetooth LE absolute pointer: that it places the pointer exactly, takes the buttons
 from that report, presses where the pointer was before the report and ignores a repeated one.
-`native/runtime/bluetooth.rs` and `native/runtime/airplay.rs` follow those findings, its
-timings and the layout of its absolute pointer report, and cite them; the code is Tomacco's own.
+Its findings on swipes, flings and scrolling (lift where the last move ended, the speed of the
+last 50 to 100 ms decides a fling, a short rest before lifting stops one, the wheel does not
+scroll iOS) and its keys for Home, the App Switcher, Control Center, Notification Center and
+Spotlight are followed too. `native/runtime/bluetooth.rs`, `native/runtime/airplay.rs` and
+`src/nativeview.cpp` follow those findings, its timings and the layout of its absolute pointer
+report, and cite them where they use them; the code is Tomacco's own, partly by way of
+[Oma iPhone](https://github.com/marselnenaj/oma-iphone), which started from Tomacco's
+receiver and has the same author.
 
 The register definitions of [Asahi Linux's m1n1](https://github.com/AsahiLinux/m1n1)
 (MIT) are the published reference for the DART and ASC models in

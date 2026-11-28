@@ -4128,6 +4128,10 @@ SSH 使用你现有的密钥和已知的主机身份。</translation>
         <source>AirPlay code: %1</source>
         <translation>AirPlay 密码：%1</translation>
     </message>
+    <message>
+        <source>To control the iPhone, pair “Tomacco” in its Bluetooth settings and turn on AssistiveTouch under Accessibility &gt; Touch. Pairing is open for two minutes after mirroring starts; to pair later, choose Tomacco in Screen Mirroring again.</source>
+        <translation>要控制 iPhone，请在其蓝牙设置中配对“Tomacco”，并在“辅助功能”&gt;“触控”中打开 AssistiveTouch。镜像开始后两分钟内可以配对；若要稍后配对，请在“屏幕镜像”中再次选择 Tomacco。</translation>
+    </message>
 </context>
 <context>
     <name>Operations</name>
