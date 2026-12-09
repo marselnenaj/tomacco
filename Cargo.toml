@@ -16,7 +16,7 @@ glob = "0.3"
 libc = "0.2"
 regex = "1"
 roxmltree = "0.21"
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 sha2 = "0.11"
@@ -34,9 +34,9 @@ http-body-util = "0.1"
 ed25519-dalek = { version = "=3.0.0", default-features = false }
 semver = "=1.0.28"
 tar = "=0.4.46"
-flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 # BlueZ over D-Bus for the Bluetooth pointer and keyboard; pure Rust, no libdbus.
-zbus = { version = "=6.2.1", default-features = false, features = ["tokio", "proxy", "service", "object-manager"] }
+zbus = { version = "=6.5.0", default-features = false, features = ["tokio", "proxy", "service", "object-manager"] }
 
 [build-dependencies]
 tonic-prost-build = "0.14"
