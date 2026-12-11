@@ -108,6 +108,7 @@ The `Start with` operations are the usual entry points.
 | Startup, frames, memory, traces, budgets, macrobenchmark, baseline profiles | `profile.startup`, `profile.frames`, `profile.macrobenchmark`, `profile.baseline_profile` | [profile](references/profile.md) |
 | Keystore, signing, version, notes, checklist | `release.keystore`, `release.sign`, `release.checklist` | [release](references/release.md) |
 | Upload to Google Play | `play.prepare`, `play.commit`, `play.abort` | [play](references/play.md) |
+| Linux Apple simulators (iPhone, iPad, Watch, TV, Vision) | `ios.sim.status`, `ios.sim.create`, `ios.sim.start` | [ios](references/ios.md) |
 | Virtual iPhone: setup, start, stop, deploy, state | `ios.virtual.status`, `ios.virtual.start`, `ios.virtual.deploy` | [ios-virtual](references/ios-virtual.md) |
 | Physical iPhone, iOS toolkit, signing, App Store ship | `ios.device_status`, `ios.apps`, `ios.signing`, `ios.store_ship` | [ios](references/ios.md) |
 | Virtual iPhone research steps | `ios.emulator.inspect` | [ios-research](references/ios-research.md) |
@@ -149,6 +150,7 @@ The `Start with` operations are the usual entry points.
   and baseline profiles need a real device unless `allow_emulator` is set.
 - **Release.** `release.checklist`, `release.version`, build a release `project.execute`,
   `release.sign`, `release.verify`, then `play.prepare` and, after a yes, `play.commit`.
+- **Linux Apple simulator.** `ios.sim.status`, `ios.sim.create`, `ios.sim.start`, `runtime.start` on `sim:<name>`, `ios.sim.freeze`.
 - **Virtual iPhone.** `ios.virtual.status`; if configured, `ios.virtual.start` (a job; follow it with
   `ios.virtual.status`), `ios.virtual.deploy`, `ios.virtual.screenshot` or `screen.marks` with
   `device` `virtual-iphone`; `ios.virtual.stop` when done. It is experimental and needs the person's

@@ -30,24 +30,48 @@ toolkit [described below](#flutter-xcode-projects-crash-reports-and-the-app-stor
 
 ## Linux-native Apple simulators
 
-On x86_64 Linux, Tomacco drives unmodified ARM64 iOS, iPadOS, watchOS, tvOS and visionOS 27.2
-simulators out-of-process through GPL-3.0-or-later [x86sim](https://github.com/x86sim/x86sim)
-with no macOS VM. Every simulator appears in `device.list` as `sim:<name>` and works with
-`runtime.start` (zero-copy `SIMFB` 60 fps live view in Tomacco's native Qt desktop and direct
-`simhid.sock` input), `runtime.observe`, `screen.*` (via `SIMAX` accessibility trees),
-`project.run` and ARM64 XCTest (`ios.sim.test`).
+On x86_64 Linux, Tomacco drives unmodified ARM64 **iPhone, iPad, Apple Watch, Apple TV and Apple
+Vision Pro** simulators (**74 models** across iOS, iPadOS, watchOS, tvOS and visionOS 27.x)
+out-of-process through GPL-3.0-or-later [x86sim](https://github.com/x86sim/x86sim) with no macOS
+VM. Tomacco ships no Apple images, simulator runtimes, SDKs or `x86sim` binaries; `ios.sim.install`
+downloads and SHA-256-verifies the pinned `x86sim` AppImage locally, `ios.sim.setup_xcode`
+extracts `SimulatorHID`, `CoreSimulatorBridge` and the Swift/iOS SDK from your own `Xcode.xip`,
+and `ios.sim.runtime_fetch` downloads official Apple runtimes into your user directory.
+
+- **Desktop app:** Open **Devices → Apple** to browse and create any of the 74 models across all
+  five Apple platforms, download official runtimes, import `Xcode.xip`, and start, wake, freeze,
+  clone, save/restore or manage simulators. On the **Live device** stage, choose
+  **Apple → Simulator on Linux** to auto-start or wake (`<50 ms`) any `sim:<name>` simulator, drag
+  and drop `.app` bundles or `.ipa` files onto the frame, run projects (`project.run`) or freeze
+  the simulator to 0% CPU in one click.
+- **Zero-copy display, input & agent API:** Every simulator appears in `device.list` as
+  `sim:<name>` with matching vector frames (`18pro`, `ipadpro13`, `ipadpro11`, `ipadmini`,
+  `watchultra`, `watch12`, `appletv4k`, `visionpro`). `runtime.start` maps `SIMFB` directly in
+  `NativeView` (`codec: "simfb"`, zero video encode/decode), sends multi-touch, pinches, edge
+  gestures, hardware buttons and keys over `simhid.sock`, bridges `SIMAX` into `screen.*` and
+  `runtime.observe`, and routes `device.info`, `device.install`, `device.app`, `device.screenshot`,
+  `device.capture`, `device.logs`, `project.run` and ARM64 XCTest (`ios.sim.test`) uniformly.
+- **Measured on x86_64 Linux (i9-13900K + Radeon RX 6900 XT, `RADV NAVI21`, `udmabuf` zero-copy):**
+  63–73 ms full 3x Retina PNG capture (`1206×2622`), 31 ms direct `simhid.sock` tap, 5–12 ms
+  Linux `cgroup v2` freeze to **0.0% CPU**, and 0–2 ms thaw (6 ms CLI round-trip wake).
 
 ```sh
 tomaccoctl call ios.sim.status '{}'
 tomaccoctl call ios.sim.install '{}' --wait
 tomaccoctl call ios.sim.setup_xcode '{"xcode_xip":"/absolute/Xcode_27.2.xip"}' --wait
+tomaccoctl call ios.sim.runtimes '{"platform":"all"}'
 tomaccoctl call ios.sim.runtime_fetch '{"build":"24B8117"}' --wait
+tomaccoctl call ios.sim.models '{"platform":"all"}'
 tomaccoctl call ios.sim.create '{"name":"iphone18","model":"iPhone 18 Pro"}'
 tomaccoctl call ios.sim.start '{"device":"sim:iphone18"}' --wait
 tomaccoctl call runtime.start '{"platform":"ios","device":"sim:iphone18"}'
 # Freeze to 0% CPU via Linux cgroup v2, then wake in <50 ms:
 tomaccoctl call ios.sim.freeze '{"device":"sim:iphone18"}'
 tomaccoctl call ios.sim.thaw '{"device":"sim:iphone18"}'
+# Appearance, clean 9:41 status bar, 2x fast fidelity, clone & Watch/iPhone pairing:
+tomaccoctl call ios.sim.control '{"device":"sim:iphone18","action":"ui","setting":"appearance","value":"dark"}'
+tomaccoctl call ios.sim.control '{"device":"sim:iphone18","action":"status_bar","time":"9:41","battery_level":"100"}'
+tomaccoctl call ios.sim.control '{"device":"sim:iphone18","action":"fidelity","value":"fast"}'
 ```
 
 ## Related projects
