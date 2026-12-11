@@ -440,7 +440,7 @@ Control iOS simulator environment. writes.
 Drive simulator features on a booted device: launch/terminate app, open URL, UI appearance/Dynamic Type, status bar override, Face ID/biometric match, shake, orientation, foldable Duo hinge angle, Digital Crown, app logs, or AOT cache status.
 
 - `device` string, required: Simulator name or canonical ID (sim:<name>).
-- `action` string, required (one of launch, terminate, open_url, ui, status_bar, biometric, shake, orientation, fold, crown, logs, aot_status)
+- `action` string, required (one of launch, terminate, open_url, ui, status_bar, biometric, shake, orientation, fold, crown, logs, aot_status, fidelity, locale, timezone, clone, pair, unpair, pairs, saved_save, saved_list, saved_restore)
 - `bundle_id` string (default "")
 - `url` string (default "")
 - `setting` string (default "")

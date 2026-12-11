@@ -15543,7 +15543,17 @@
             "fold",
             "crown",
             "logs",
-            "aot_status"
+            "aot_status",
+            "fidelity",
+            "locale",
+            "timezone",
+            "clone",
+            "pair",
+            "unpair",
+            "pairs",
+            "saved_save",
+            "saved_list",
+            "saved_restore"
           ]
         },
         "bundle_id": {

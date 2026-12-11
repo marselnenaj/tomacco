@@ -4,6 +4,37 @@ Notable changes per release. The [release notes](docs/RELEASE_NOTES.md) summaris
 release. Versions follow [semantic versioning](https://semver.org) for the `tomaccoctl`
 operations and their JSON results.
 
+## 1.8.0 — 2026-12-11
+
+### Added
+- **Desktop UI for all 74 Linux-native Apple simulators (`AppleSimulators.qml`).** Full simulator
+  library under **Devices → Apple** covering iPhone, iPad, Apple Watch, Apple TV and Apple Vision
+  Pro with model search, official runtime browser/downloader, `Xcode.xip` setup, one-click
+  Open/Start/Wake/Freeze/Stop, and a Manage dialog (Light/Dark, clean 9:41 status bar, Face ID,
+  Shake, 2x/3x fidelity, `.app`/`.ipa` install, clone, saved states, delete).
+- **Live Device `Simulator on Linux` target mode.** `NativeWorkspace.qml` now offers
+  `iPhone via USB`, `Simulator on Linux`, and `Simulator on a Mac`, auto-starts or wakes
+  (`<50 ms`) simulators on Connect, supports `.app`/`.ipa` drag-and-drop and `project.run`, enables
+  bezel edge swipes on `x86sim/simfb`, and adds a one-click 0% CPU Freeze button on the live rail.
+- **Multi-form-factor Apple device profiles.** Added vector frames for `ipadpro13`, `ipadpro11`,
+  `ipadmini`, `watchultra`, `watch12`, `appletv4k` and `visionpro` in `assets/models.json`, with
+  automatic `profile_id` and `device_family` matching in `ios_sim` and `runtime/sim`.
+- **Unified `device.*` routing and extended `ios.sim.control`.** `device.info`, `device.install`,
+  `device.app`, `device.screenshot`, `device.capture` and `device.logs` now route directly to
+  `sim:<name>` simulators; `ios.sim.control` adds `fidelity`, `locale`, `timezone`, `clone`,
+  `pair`/`unpair`/`pairs`, and `saved_save`/`saved_list`/`saved_restore`.
+
+### Fixed
+- **Slim scrollbars & clean navigation rail.** Slimmed `StudioScrollBar` to a 4 px rounded thumb
+  and hid the vertical scrollbar in the narrow 48 px icon rail (`NativeWorkspace.qml`) so icons are
+  never obscured while mouse-wheel scrolling keeps working.
+- **Accurate runtime & model handling.** Fixed `ios.sim.runtimes` `(downloaded)` parsing and
+  on-disk detection, fixed `ios.sim.create` to pass `--ios <runtime>`, deduplicated identical
+  `x86sim device models` entries, and prevented duplicate `sim:<name>` rows in the target picker.
+- **All 50 desktop languages updated** (2,025 translated strings in `i18n/`).
+
+`tomaccoctl` now has one typed API of 313 operations.
+
 ## 1.7.0 — 2026-12-11
 
 ### Added

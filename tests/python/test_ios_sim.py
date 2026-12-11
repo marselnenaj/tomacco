@@ -51,14 +51,19 @@ elif args[:3] == ["device", "list", "--json"]:
 elif args[:2] == ["device", "models"]:
     print("iPhone 18 Pro                      iPhone19,2   1206x2622 @3x")
     print("iPad Pro 13-inch (M5)              iPad17,4     2064x2752 @2x")
-    print("Apple Watch Ultra 4 (49mm)         Watch8,1     410x502 @2x")
+    print("iPad Pro 13-inch (M5)              iPad17,4     2064x2752 @2x")
+    print("Apple Watch Ultra 4 (49mm)         Watch8,1     422x514 @2x")
+    print("Apple TV 4K (4th generation)       AppleTV18,1  3840x2160 @2x")
+    print("Apple Vision Pro                   RealityDevice14,1 3840x2160 @2x")
 elif args[:2] == ["device", "create"]:
-    print("created " + args[-1])
+    print("created " + " ".join(args))
 elif args[:2] == ["device", "delete"]:
     print("deleted " + args[2])
 elif args[:2] == ["runtime", "list"]:
-    print("24B8117      iOS 27.2 Simulator Runtime                  8.3 GB")
+    print("24B8117      iOS 27.2 Simulator Runtime                  8.3 GB (downloaded)")
     print("24K150       tvOS 27.2 Simulator Runtime                 3.8 GB")
+    print("24S118       watchOS 27.2 Simulator Runtime              3.9 GB")
+    print("24N120       visionOS 27.2 Simulator Runtime             7.7 GB")
 elif len(args) >= 4 and args[0] == "--phone" and args[2] == "snapshot":
     print(json.dumps({
         "schema": 1,
@@ -144,6 +149,33 @@ class IosSimCliTests(unittest.TestCase):
             self.assertTrue(status["result"]["ready"])
             self.assertIn("gpu_transport", status["result"]["host"])
 
+            models_all = self.call("ios.sim.models", {"platform": "all"}, env)
+            self.assertTrue(models_all["ok"], models_all)
+            # Duplicate iPad Pro line must be deduplicated; all 5 Apple platforms parsed.
+            self.assertEqual(models_all["result"]["count"], 5)
+            by_plat = {m["platform"]: m for m in models_all["result"]["models"]}
+            self.assertEqual(by_plat["ios"]["profile_id"], "18pro")
+            self.assertEqual(by_plat["ipados"]["profile_id"], "ipadpro13")
+            self.assertEqual(by_plat["watchos"]["profile_id"], "watchultra")
+            self.assertEqual(by_plat["tvos"]["profile_id"], "appletv4k")
+            self.assertEqual(by_plat["visionos"]["profile_id"], "visionpro")
+
+            runtimes = self.call("ios.sim.runtimes", {"platform": "all"}, env)
+            self.assertTrue(runtimes["ok"], runtimes)
+            rt_by_build = {r["build"]: r for r in runtimes["result"]["runtimes"]}
+            self.assertTrue(rt_by_build["24B8117"]["installed"])
+            self.assertEqual(rt_by_build["24B8117"]["size"], "8.3 GB")
+            self.assertEqual(rt_by_build["24B8117"]["name"], "iOS 27.2 Simulator Runtime")
+            self.assertFalse(rt_by_build["24K150"]["installed"])
+
+            created = self.call(
+                "ios.sim.create",
+                {"name": "tv4k", "model": "Apple TV 4K (4th generation)", "runtime": "24K150"},
+                env,
+            )
+            self.assertTrue(created["ok"], created)
+            self.assertIn("--ios 24K150", created["result"]["output"])
+
             models = self.call("ios.sim.models", {"platform": "ios"}, env)
             self.assertTrue(models["ok"], models)
             self.assertEqual(models["result"]["count"], 1)
@@ -154,11 +186,36 @@ class IosSimCliTests(unittest.TestCase):
             self.assertEqual(listed["result"]["count"], 2)
             self.assertEqual(listed["result"]["devices"][0]["id"], "sim:iphone18")
             self.assertEqual(listed["result"]["devices"][0]["state"], "booted")
+            self.assertEqual(listed["result"]["devices"][0]["profile_id"], "18pro")
+            self.assertEqual(listed["result"]["devices"][1]["profile_id"], "ipadpro13")
+            self.assertEqual(listed["result"]["devices"][1]["device_family"], "ipad")
 
             dev_list = self.call("device.list", {"platform": "ios"}, env)
             self.assertTrue(dev_list["ok"], dev_list)
-            sim_ids = [d["id"] for d in dev_list["result"]["devices"] if d.get("kind") == "simulator"]
-            self.assertIn("sim:iphone18", sim_ids)
+            sim_rows = {d["id"]: d for d in dev_list["result"]["devices"] if d.get("simulator")}
+            self.assertIn("sim:iphone18", sim_rows)
+            self.assertEqual(sim_rows["sim:iphone18"]["profile_id"], "18pro")
+
+            info = self.call("device.info", {"platform": "ios", "device": "sim:iphone18"}, env)
+            self.assertTrue(info["ok"], info)
+            self.assertEqual(info["result"]["id"], "sim:iphone18")
+
+            app_bundle = root / "Demo.app"
+            app_bundle.mkdir()
+            inst = self.call("device.install", {"platform": "ios", "device": "sim:iphone18", "paths": [str(app_bundle)]}, env)
+            self.assertTrue(inst["ok"], inst)
+            self.assertIn("id", inst["result"])
+
+            launch = self.call("device.app", {"platform": "ios", "device": "sim:iphone18", "bundle_id": "com.example.demo", "action": "launch"}, env)
+            self.assertTrue(launch["ok"], launch)
+
+            fidelity = self.call("ios.sim.control", {"device": "sim:iphone18", "action": "fidelity", "value": "fast"}, env)
+            self.assertTrue(fidelity["ok"], fidelity)
+            self.assertEqual(fidelity["result"]["mode"], "fast")
+
+            cloned = self.call("ios.sim.control", {"device": "sim:iphone18", "action": "clone", "value": "iphone18-copy"}, env)
+            self.assertTrue(cloned["ok"], cloned)
+            self.assertEqual(cloned["result"]["clone"], "sim:iphone18-copy")
 
             snap = self.call("ios.sim.snapshot", {"device": "sim:iphone18"}, env)
             self.assertTrue(snap["ok"], snap)

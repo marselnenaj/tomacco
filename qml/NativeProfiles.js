@@ -20,8 +20,8 @@ function match(profiles, platform, device, width, height) {
     let assigned=candidates.find(p=>p.id===device.profile_id)
     if(assigned)return Object.assign({profile:assigned,source:device.profile_source || "assigned"},variant(assigned,width,height))
     // A native display's resolution alone does not prove a physical model.
-    // Only emulators get the legacy, unambiguous display-profile fallback.
-    if(device.kind!=="emulator" && !String(device.id || "").startsWith("emulator-"))return {profile:{},source:"unknown",compatible:false,unfolded:false}
+    // Only emulators and local simulators get the unambiguous display-profile fallback.
+    if(device.kind!=="emulator" && !device.simulator && !String(device.id || "").startsWith("emulator-") && !String(device.id || "").startsWith("sim:"))return {profile:{},source:"unknown",compatible:false,unfolded:false}
     const matching=candidates.filter(p=>{let size=dimensions(p,false);return Math.min(size[0],size[1])===Math.min(width,height) && Math.max(size[0],size[1])===Math.max(width,height)})
     if(matching.length===1)return Object.assign({profile:matching[0],source:"display-match"},variant(matching[0],width,height))
     return {profile:{},source:"unknown",compatible:false,unfolded:false}

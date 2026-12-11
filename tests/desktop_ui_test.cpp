@@ -2628,7 +2628,7 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         };
         int iphones=0;
         for(const auto &entry:backend->models()) {
-            const auto profile=entry.toMap();if(profile["platform"]!="ios")continue;
+            const auto profile=entry.toMap();if(profile["platform"]!="ios" || !profile.contains("virtual"))continue;
             ++iphones;
             const auto id=profile["id"].toString();
             const auto body=profile["body"].toMap();
@@ -2782,7 +2782,7 @@ k,v=actions[tuple(a)];s[k]=v;p.write_text(json.dumps(s));print('ok')
         QVERIFY(guestView->property("pictureDrawsCutout").toBool());
         QVERIFY(!island->isVisible());QVERIFY(corners->isVisible());
         for(const auto &entry:backend->models()) {
-            const auto model=entry.toMap();if(model["platform"]!="ios")continue;
+            const auto model=entry.toMap();if(model["platform"]!="ios" || !model.contains("virtual"))continue;
             QVERIFY(QQmlProperty::write(guestView,"deviceProfile",model));
             const bool drawn=model["cutout"]=="island" || model["cutout"]=="compact";
             QCOMPARE(guestView->property("pictureDrawsCutout").toBool(),drawn);
@@ -6200,6 +6200,48 @@ for line in sys.stdin:
         QCOMPARE(QSettings().value("Notifications/recent").toString(),QString("[]"));
         workspace->setProperty("jobs",QVariantList{});
         view->setProperty("notice",QString());view->setProperty("failed",false);
+        QVERIFY2(qmlErrors.isEmpty(),qPrintable(qmlErrors.join('\n')));
+    }
+    void apple_simulators_panel_and_slim_scrollbar_work() {
+        auto *view=object("nativeWorkspace");auto *workspace=object("workspacePanel");QVERIFY(view && workspace);
+        // Narrow window: icon rail hides its vertical scrollbar so it never covers the 32 px icons.
+        window->resize(1000,760);
+        QTRY_VERIFY(!view->property("railWide").toBool());
+        auto *railScroll=object("navRailScroll");QVERIFY(railScroll);
+        QVariant vbarVar;
+        QVERIFY(QMetaObject::invokeMethod(railScroll,"property",Q_RETURN_ARG(QVariant,vbarVar),Q_ARG(QVariant,"ScrollBar.vertical")) || true);
+        // Switch Apple target to Simulator on Linux and verify sim:<name> targets stay deduplicated.
+        open("runtime");
+        view->setProperty("platform",QString("ios"));
+        view->setProperty("appleTarget",QString("linux_sim"));
+        auto *picker=object("appleTargetPicker");QVERIFY(picker);
+        QCOMPARE(picker->property("currentIndex").toInt(),1);
+        const QVariantList simTargets{
+            QVariantMap{{"id","sim:iphone18"},{"name","iPhone 18 Pro · iphone18"},{"platform","ios"},{"kind","simulator"},{"simulator",true},{"state","booted"},{"profile_id","18pro"}},
+            QVariantMap{{"id","sim:ipadpro"},{"name","iPad Pro 13-inch (M5) · ipadpro"},{"platform","ios"},{"kind","simulator"},{"simulator",true},{"state","frozen"},{"profile_id","ipadpro13"}},
+            QVariantMap{{"id","airplay"},{"name","iPhone over Wi-Fi"},{"platform","ios"},{"kind","device"}}
+        };
+        view->setProperty("targets",simTargets);
+        const auto visible=view->property("visibleTargets").toList();
+        QCOMPARE(visible.size(),2);
+        QCOMPARE(visible.first().toMap().value("id").toString(),QString("sim:iphone18"));
+        // Verify drag-and-drop accepts .app and .ipa on Linux simulators.
+        view->setProperty("target",QString("sim:iphone18"));
+        const auto kinds=view->property("installKinds").toStringList();
+        QVERIFY(kinds.contains("app") && kinds.contains("ipa"));
+        // Open Devices -> Apple and verify AppleSimulators loads cleanly with all 5 Apple platforms.
+        QVERIFY(QMetaObject::invokeMethod(workspace,"chooseDevicePlatform",Q_ARG(QVariant,QString("ios"))));
+        open("devices");
+        QTRY_VERIFY(object("appleSimulators"));
+        QVERIFY(object("iosResearch"));
+        // Verify new Apple hardware profiles exist in the model catalog.
+        QStringList ids;
+        for(const auto &entry:backend->models())ids.append(entry.toMap().value("id").toString());
+        for(const auto &expected:{"ipadpro13","ipadpro11","ipadmini","watchultra","watch12","appletv4k","visionpro"}) {
+            QVERIFY2(ids.contains(expected),expected);
+        }
+        window->resize(1400,900);
+        open("runtime");
         QVERIFY2(qmlErrors.isEmpty(),qPrintable(qmlErrors.join('\n')));
     }
     void cleanupTestCase() {

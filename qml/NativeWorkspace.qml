@@ -59,7 +59,7 @@ Rectangle {
     property var pendingLaunch: null
     Connections {
         target: view.workspace
-        function onRuntimeRequested(platform,device) {view.preferredTarget="";let row=workspace.devices.find(d=>d.id===device && d.platform===platform) || {id:device,name:device,platform:platform,kind:"device"};if(!view.targets.some(d=>d.id===device && d.platform===platform))view.targets=view.targets.concat([row]);view.choosePlatform(platform);if(platform==="ios")view.chooseAppleTarget("device");view.target=device;view.workspace.close();view.connectTarget()}
+        function onRuntimeRequested(platform,device) {view.preferredTarget="";const linuxSim=String(device || "").indexOf("sim:")===0;let row=workspace.devices.find(d=>d.id===device && d.platform===platform) || {id:device,name:device,platform:platform,kind:linuxSim?"simulator":"device",simulator:linuxSim};if(!view.targets.some(d=>d.id===device && d.platform===platform))view.targets=view.targets.concat([row]);view.choosePlatform(platform);if(platform==="ios")view.chooseAppleTarget(linuxSim?"linux_sim":"device");view.target=device;view.workspace.close();view.connectTarget()}
         function onIosSetupRequested() {view.choosePlatform("ios");view.chooseAppleTarget("device");view.workspace.close();iphoneSetup.open();view.diagnoseIos()}
     }
     Settings {category:"NativeIphone";property alias runnerBundle:view.runnerBundle}
@@ -247,7 +247,7 @@ Rectangle {
     // started only once the device is ready.
     function adoptAwaited() {
         if(!pending || connecting || sessionsSerial===pendingSerial)return
-        let wanted=targets.find(x=>x.kind!=="simulator" && (x.platform!=="android" || (x.state==="device" && x.booted!==false)) && (pendingAvd?x.avd===pendingAvd:x.id===pendingDevice))
+        let wanted=targets.find(x=>(x.kind!=="simulator" || isLinuxSim(x)) && (x.platform!=="android" || (x.state==="device" && x.booted!==false)) && (!isLinuxSim(x) || x.state==="booted") && (pendingAvd?x.avd===pendingAvd:x.id===pendingDevice))
         let id=wanted?wanted.id:pendingDevice
         if(!id)return
         if(live.session && live.device===id && ["failed","disconnected"].indexOf(live.status)<0){pendingTarget=id;return}
@@ -258,7 +258,7 @@ Rectangle {
         // sessions: attach() also starts audio forwarding, and a session of some other device must
         // neither show nor sound. connectTarget() below attaches or starts the awaited device.
         if(platform!==wanted.platform){pendingLaunch=null;autoAttach=false;live=({});display.session=({});platform=wanted.platform}
-        if(wanted.platform==="ios")chooseAppleTarget("device")
+        if(wanted.platform==="ios")chooseAppleTarget(isLinuxSim(wanted)?"linux_sim":"device")
         // Only the awaited device may show.
         if(live.device!==id){live=({});display.session=({})}
         pendingTarget=id;target=id;connectTarget()
@@ -368,7 +368,9 @@ Rectangle {
         }
     }
     readonly property string projectPath: workspace.project.path || ""
-    function targetRows() {return targets.filter(x=>x.platform===platform && (platform!=="ios" || x.kind===appleTarget))}
+    function isLinuxSim(x) {return !!x && (x.simulator===true || String(x.id || x.device || "").indexOf("sim:")===0)}
+    function appleKindFor(x) {if(!x)return "device";if(x.remote)return "simulator";if(isLinuxSim(x))return "linux_sim";return x.kind==="simulator"?"simulator":"device"}
+    function targetRows() {return targets.filter(x=>x.platform===platform && (platform!=="ios" || appleKindFor(x)===appleTarget))}
     readonly property var visibleTargets: targetRows()
     readonly property bool targetIsLive: display.state==="live" && live.device===target && live.platform===platform
     readonly property bool hasTarget: visibleTargets.some(x=>x.id===target)
@@ -387,7 +389,7 @@ Rectangle {
         // A live device stays; the choice applies to the next connection.
         if(live.session)return
         if(saved.platform==="android" || saved.platform==="ios")choosePlatform(saved.platform)
-        if(saved.appleTarget==="device" || saved.appleTarget==="simulator")chooseAppleTarget(saved.appleTarget)
+        if(saved.appleTarget==="device" || saved.appleTarget==="linux_sim" || saved.appleTarget==="simulator")chooseAppleTarget(saved.appleTarget)
         reconcileTarget()
     }
     Connections {target:view.workspace;function onProjectPreferencesApplied(path) {view.applyProjectPreferences(path)}}
@@ -471,7 +473,7 @@ Rectangle {
     function choosePlatform(value) {
         if(platform===value)return
         pendingLaunch=null;autoAttach=false;live=({});display.session=({});platform=value
-        let active=sessions.find(x=>x.status==="connected" && x.platform===value && (value!=="ios" || (!!x.remote===(appleTarget==="simulator"))))
+        let active=sessions.find(x=>x.status==="connected" && x.platform===value && (value!=="ios" || appleKindFor(x)===appleTarget))
         if(active)attach(active)
     }
     function chooseAppleTarget(value) {
@@ -516,14 +518,28 @@ Rectangle {
     }
     function loadApple() {if(remote)request("apple.devices",{remote:remote},{remote:remote})}
     function connectTarget() {
-        if(!targetRows().some(x=>x.id===target))return
+        let row=targetRows().find(x=>x.id===target)
+        if(!row)return
+        if(platform==="ios" && appleTarget==="linux_sim" && row.state!=="booted") {
+            connecting=true;notice=row.state==="frozen"?qsTr("Waking simulator…"):qsTr("Starting Apple simulator…");failed=false;autoAttach=true
+            request("ios.sim.start",{device:target,wait_seconds:120},{connectAfter:target,profileId:row.profile_id || ""})
+            if(row.state!=="frozen")awaitDevice("",target,row.profile_id || "")
+            return
+        }
         connecting=true;notice=qsTr("Connecting…");failed=false;autoAttach=true
         let args={platform:platform,device:target};if(platform==="ios" && appleTarget==="simulator")args.remote=remote
         if(platform==="android")args.audio=forwardAudio
         if(platform==="ios" && appleTarget==="device")args.runner_bundle_id=runnerBundle
         request("runtime.start",args)
     }
-    function attach(session) {live=session;ownerConflict="";frameFinish=0;platform=session.platform;if(session.platform==="ios")appleTarget=session.remote?"simulator":"device";target=session.device;if(session.remote)remote=session.remote;display.session=session;notice="";connecting=false;if(session.platform==="android" && session.status==="connected" && forwardAudio && !liveAudio.configured && !liveAudio.error && !audioPending)requestAudio(true);if(pendingLaunch && pendingLaunch.platform===session.platform && pendingLaunch.device===session.device)startPendingLaunch()}
+    function freezeLiveSimulator() {
+        if(!live.session || !isLinuxSim(live))return
+        let devId=live.device
+        stop()
+        notice=qsTr("Freezing simulator to 0% CPU…");failed=false
+        request("ios.sim.freeze",{device:devId})
+    }
+    function attach(session) {live=session;ownerConflict="";frameFinish=0;platform=session.platform;if(session.platform==="ios")appleTarget=appleKindFor(session);target=session.device;if(session.remote)remote=session.remote;display.session=session;notice="";connecting=false;if(session.platform==="android" && session.status==="connected" && forwardAudio && !liveAudio.configured && !liveAudio.error && !audioPending)requestAudio(true);if(pendingLaunch && pendingLaunch.platform===session.platform && pendingLaunch.device===session.device)startPendingLaunch()}
     function restartAirplay() {
         if(!airplaySelected || connecting)return
         if(live.session && ["starting","connected"].indexOf(live.status)>=0) {
@@ -547,11 +563,12 @@ Rectangle {
     // Apps dropped on the device view install on the device it shows, or on
     // the chosen one, through device.install: APKs on Android, one signed
     // IPA on an iPhone over USB.
-    readonly property var installTarget: live.session && display.state==="live" ? ({platform:live.platform,device:live.device,kind:live.remote?"simulator":"device"})
+    readonly property var installTarget: live.session && display.state==="live" ? ({platform:live.platform,device:live.device,kind:live.platform==="ios"?appleKindFor(live):"device"})
         : hasTarget ? ({platform:platform,device:target,kind:platform==="ios"?appleTarget:"device"}) : null
-    readonly property var installKinds: !installTarget ? [] : installTarget.platform==="android" ? ["apk"] : installTarget.kind==="device" ? ["ipa"] : []
+    readonly property var installKinds: !installTarget ? [] : installTarget.platform==="android" ? ["apk"] : installTarget.kind==="linux_sim" ? ["app","ipa"] : installTarget.kind==="device" ? ["ipa"] : []
     readonly property string installRefusal: !installTarget ? qsTr("Choose a device first, then drop the app on it.")
         : installTarget.platform==="android" ? qsTr("Android devices install .apk files.")
+        : installTarget.kind==="linux_sim" ? qsTr("Linux Apple simulators install .app bundles or .ipa files.")
         : installTarget.kind==="device" ? qsTr("An iPhone installs one signed .ipa file.")
         : qsTr("Apps for the Mac's simulator are installed with Apple's tools.")
     function installApps(paths) {
@@ -631,7 +648,7 @@ Rectangle {
             if(!response.ok){
                 if(c.airplayRestart){view.airplayRestartSession="";view.connecting=false}
                 if(op==="project.run")view.launchPending=false
-                if(op==="runtime.start")view.connecting=false
+                if(op==="runtime.start" || op==="ios.sim.start")view.connecting=false
                 if(op==="runtime.start" && ["device_busy","runtime_configuration_conflict","workspace_busy"].indexOf(response.error.code)>=0)view.ownerConflict=response.error.message
                 if(!c.quiet){view.notice=response.error.message+(response.error.remedy?"\n"+qsTr("What to do: %1").arg(response.error.remedy):"");view.failed=true;view.noticeRetry={op:op,args:JSON.parse(c.signature)}}
                 // An awaited device is retried a few times, then given up with this reason.
@@ -646,6 +663,20 @@ Rectangle {
             }
             let r=response.result
             if(op==="runtime.start")view.attach(r)
+            if(op==="ios.sim.start") {
+                if(r.resumed_from_freeze) {
+                    view.connecting=false
+                    view.notice=qsTr("Woke simulator in %1 ms").arg(r.thaw_ms || 0);view.failed=false
+                    view.request("device.list",{platform:"all"},{quiet:true})
+                    if(c.connectAfter)view.request("runtime.start",{platform:"ios",device:c.connectAfter})
+                } else if(r.id) {
+                    workspace.selectJob(r)
+                }
+            }
+            if(op==="ios.sim.freeze") {
+                view.notice=qsTr("Froze %1 in %2 ms · 0% CPU").arg(r.name || "").arg(r.freeze_ms || 0);view.failed=false
+                view.request("device.list",{platform:"all"},{quiet:true})
+            }
             if(op==="runtime.list") {
                 view.sessions=r;view.sessionsSerial+=1
                 if(view.airplayRestartSession) {
@@ -668,8 +699,8 @@ Rectangle {
                     if(wanted) {
                         view.wantedSession=""
                         if(view.platform!==wanted.platform)view.choosePlatform(wanted.platform)
-                        if(wanted.platform==="ios")view.chooseAppleTarget(wanted.remote?"simulator":"device")
-                        if(!view.targets.some(d=>d.id===wanted.device && d.platform===wanted.platform))view.targets=view.targets.concat([{id:wanted.device,name:wanted.name || wanted.device,platform:wanted.platform,kind:"device"}])
+                        if(wanted.platform==="ios")view.chooseAppleTarget(view.appleKindFor(wanted))
+                        if(!view.targets.some(d=>d.id===wanted.device && d.platform===wanted.platform))view.targets=view.targets.concat([{id:wanted.device,name:wanted.name || wanted.device,platform:wanted.platform,kind:view.isLinuxSim(wanted)?"simulator":"device",simulator:view.isLinuxSim(wanted)}])
                         view.target=wanted.device;view.autoAttach=true;view.attach(wanted)
                         if(view.solo || view.mirrorOpened)view.detached=true
                     }
@@ -685,13 +716,13 @@ Rectangle {
                     view.live=latest
                 }
                 if(view.autoAttach && (!view.live.session || !view.live.video_socket || display.state!=="live")) {
-                    let next=r.find(x=>x.status==="connected" && x.platform===view.platform && (!view.target || x.device===view.target) && (view.platform!=="ios" || (!!x.remote===(view.appleTarget==="simulator"))) && (!view.live.session || view.live.session===x.session || ["failed","disconnected"].indexOf(view.live.status)>=0))
+                    let next=r.find(x=>x.status==="connected" && x.platform===view.platform && (!view.target || x.device===view.target) && (view.platform!=="ios" || view.appleKindFor(x)===view.appleTarget) && (!view.live.session || view.live.session===x.session || ["failed","disconnected"].indexOf(view.live.status)>=0))
                     if(next && display.session.session!==next.session)view.attach(next)
                 }
                 view.adoptAwaited()
             }
             if(op==="device.list") {
-                view.targets=view.targets.filter(x=>x.kind==="simulator").concat(r.devices.map(x=>Object.assign({},x,{kind:x.kind || "device"})))
+                view.targets=view.targets.filter(x=>x.kind==="simulator" && !view.isLinuxSim(x)).concat(r.devices.map(x=>Object.assign({},x,{kind:x.kind || "device"})))
                 // AirPlay is a receiver, so USB device discovery never lists
                 // it. Keep it selectable before, during and after a mirror.
                 view.targets=view.targets.concat([{id:"airplay",name:qsTr("iPhone over Wi-Fi"),platform:"ios",kind:"device"}])
@@ -701,8 +732,8 @@ Rectangle {
             if(op==="remote.configure") {macSetup.close();view.remote=r.name;view.request("remote.list",{});view.loadApple()}
             if(op==="apple.devices" && c.remote===view.remote) {
                 let rows=[];let devices=r.simulators.devices || {}
-                for(let os in devices)for(let d of devices[os])if(d.isAvailable!==false)rows.push({id:d.udid,name:d.name,platform:"ios",kind:"simulator",state:d.state,os:os.split(".").pop()})
-                view.targets=view.targets.filter(x=>x.kind!=="simulator").concat(rows)
+                for(let os in devices)for(let d of devices[os])if(d.isAvailable!==false)rows.push({id:d.udid,name:d.name,platform:"ios",kind:"simulator",simulator:false,state:d.state,os:os.split(".").pop()})
+                view.targets=view.targets.filter(x=>x.kind!=="simulator" || view.isLinuxSim(x)).concat(rows)
                 if(view.platform==="ios" && view.appleTarget==="simulator" && rows.length && !rows.some(x=>x.id===view.target))view.target=(rows.find(x=>x.state==="Booted") || rows[0]).id
                 view.notice=rows.length?"":qsTr("No iOS simulator runtime is installed on this Mac yet. Install one in Xcode → Settings → Components.")
             }
@@ -957,7 +988,10 @@ Rectangle {
                 ColumnLayout {
                     anchors.fill:parent;anchors.margins:Theme.gapSm;spacing:Theme.gapXs
                     StudioScrollView {
+                        objectName:"navRailScroll"
                         Layout.fillWidth:true;Layout.fillHeight:true;clip:true;contentWidth:availableWidth
+                        ScrollBar.vertical.policy: view.railWide ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         Column {width:parent.width;spacing:Theme.gapXxs
                             Repeater {model:view.navigation
                                 Column {
@@ -1011,24 +1045,24 @@ Rectangle {
                             StudioSegmented {current:view.platform;model:[{id:"android",label:"Android"},{id:"ios",label:"Apple"}];onChosen:id=>{view.choosePlatform(id);view.rememberTarget()}}
                             RowLayout {
                                 visible:view.platform==="ios" && !view.compact;spacing:Theme.gapXs
-                                StudioComboBox {Layout.preferredWidth:Theme.px(180);model:[qsTr("iPhone via USB"),qsTr("Simulator on a Mac")];currentIndex:view.appleTarget==="device"?0:1;onActivated:{view.chooseAppleTarget(currentIndex===0?"device":"simulator");view.rememberTarget()}}
+                                StudioComboBox {objectName:"appleTargetPicker";Layout.preferredWidth:Theme.px(185);model:[qsTr("iPhone via USB"),qsTr("Simulator on Linux"),qsTr("Simulator on a Mac")];currentIndex:view.appleTarget==="device"?0:view.appleTarget==="linux_sim"?1:2;onActivated:{view.chooseAppleTarget(["device","linux_sim","simulator"][currentIndex]);view.rememberTarget()}}
                                 StudioComboBox {visible:view.appleTarget==="simulator";Layout.preferredWidth:Theme.px(150);model:Object.keys(view.remotes);currentIndex:Object.keys(view.remotes).indexOf(view.remote);displayText:currentText || qsTr("Choose a Mac");onActivated:{view.remote=currentText;view.target="";view.loadApple()}}
                             }
                             StudioComboBox {id:targetPicker;objectName:"targetPicker";Layout.fillWidth:true;Layout.minimumWidth:Theme.px(120);Layout.maximumWidth:Theme.px(360);textRole:"name";valueRole:"id";model:view.visibleTargets;currentIndex:view.visibleTargets.findIndex(x=>x.id===view.target);displayText:currentIndex>=0?currentText:qsTr("Choose a device");onActivated:{view.target=currentValue;view.rememberTarget()}}
                             StudioButton {iconName:"refresh";tip:qsTr("Search for devices again");quiet:true;onClicked:view.refresh()}
                             StudioButton {iconName:"plus";tip:qsTr("Set up another Android model");quiet:true;visible:view.platform==="android";onClicked:workspace.showTab("devices")}
-                            StudioButton {visible:view.platform==="ios" && !view.compact;text:view.appleTarget==="device"?qsTr("Set up iPhone"):qsTr("Connect Mac");quiet:true;onClicked:{if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else macSetup.open()}}
+                            StudioButton {visible:view.platform==="ios" && !view.compact;text:view.appleTarget==="device"?qsTr("Set up iPhone"):view.appleTarget==="linux_sim"?qsTr("Manage simulators"):qsTr("Connect Mac");quiet:true;onClicked:{if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else if(view.appleTarget==="linux_sim"){workspace.chooseDevicePlatform("ios");workspace.showTab("devices")}else macSetup.open()}}
                             Item {Layout.fillWidth:true}
                             StudioButton {text:view.connecting?qsTr("Connecting…"):view.targetIsLive?qsTr("Connected"):qsTr("Connect");displayText:view.tight?"":text;tip:view.tight?text:"";iconName:view.targetIsLive?"check":"phone";selected:view.targetIsLive;enabled:view.hasTarget && !view.connecting && !view.targetIsLive;onClicked:view.connectTarget()}
-                            StudioButton {objectName:"runAppButton";text:view.appRunning?"Hot Reload":view.sessionRunning?qsTr("Project busy"):view.launchJob || view.launchPending?qsTr("Build running…"):qsTr("Run app");displayText:view.tight?"":text;tip:view.tight?text:"";iconName:view.appRunning?"refresh":"play";accent:true;visible:!!view.projectPath && (view.platform!=="ios" || view.appleTarget==="device");enabled:view.appRunning || (view.hasTarget && !view.launchJob && !view.launchPending && !view.pendingLaunch && !view.connecting);onClicked:if(view.appRunning)view.request("job.send",{job_id:view.launchJob,command:"reload"});else view.launch()}
+                            StudioButton {objectName:"runAppButton";text:view.appRunning?"Hot Reload":view.sessionRunning?qsTr("Project busy"):view.launchJob || view.launchPending?qsTr("Build running…"):qsTr("Run app");displayText:view.tight?"":text;tip:view.tight?text:"";iconName:view.appRunning?"refresh":"play";accent:true;visible:!!view.projectPath && (view.platform!=="ios" || view.appleTarget==="device" || view.appleTarget==="linux_sim");enabled:view.appRunning || (view.hasTarget && !view.launchJob && !view.launchPending && !view.pendingLaunch && !view.connecting);onClicked:if(view.appRunning)view.request("job.send",{job_id:view.launchJob,command:"reload"});else view.launch()}
                             StudioButton {text:qsTr("Stop");displayText:view.tight?"":text;tip:view.tight?text:"";iconName:"stop";visible:!!view.launchJob;onClicked:view.request("job.cancel",{job_id:view.launchJob})}
                         }
                         RowLayout {
                             visible:view.platform==="ios" && view.compact;Layout.fillWidth:true;spacing:Theme.gapXs
-                            StudioComboBox {Layout.preferredWidth:Theme.px(170);model:[qsTr("iPhone via USB"),qsTr("Simulator on a Mac")];currentIndex:view.appleTarget==="device"?0:1;onActivated:{view.chooseAppleTarget(currentIndex===0?"device":"simulator");view.rememberTarget()}}
+                            StudioComboBox {Layout.preferredWidth:Theme.px(175);model:[qsTr("iPhone via USB"),qsTr("Simulator on Linux"),qsTr("Simulator on a Mac")];currentIndex:view.appleTarget==="device"?0:view.appleTarget==="linux_sim"?1:2;onActivated:{view.chooseAppleTarget(["device","linux_sim","simulator"][currentIndex]);view.rememberTarget()}}
                             StudioComboBox {visible:view.appleTarget==="simulator";Layout.fillWidth:true;model:Object.keys(view.remotes);currentIndex:Object.keys(view.remotes).indexOf(view.remote);displayText:currentText || qsTr("Choose a Mac");onActivated:{view.remote=currentText;view.target="";view.loadApple()}}
                             Item {visible:view.appleTarget!=="simulator";Layout.fillWidth:true}
-                            StudioButton {text:view.appleTarget==="device"?qsTr("Set up iPhone"):qsTr("Connect Mac");quiet:true;onClicked:{if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else macSetup.open()}}
+                            StudioButton {text:view.appleTarget==="device"?qsTr("Set up iPhone"):view.appleTarget==="linux_sim"?qsTr("Manage simulators"):qsTr("Connect Mac");quiet:true;onClicked:{if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else if(view.appleTarget==="linux_sim"){workspace.chooseDevicePlatform("ios");workspace.showTab("devices")}else macSetup.open()}}
                         }
                     }
                     Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:Theme.subtle}
@@ -1057,7 +1091,7 @@ Rectangle {
                                     // As in the virtual iPhone, the strip just around the
                                     // picture starts an edge swipe. Keep the outer bezel
                                     // for moving the window and bound reach in UI pixels.
-                                    screenReach:view.live.transport==="wifi/airplay" && view.live.mirroring!==false && display.state==="live" && framed?Math.min(bezel*.5,Theme.px(12)/Math.max(.01,scale)):0
+                                    screenReach:(view.live.transport==="wifi/airplay" || view.live.transport==="x86sim/simfb") && view.live.mirroring!==false && display.state==="live" && framed?Math.min(bezel*.5,Theme.px(12)/Math.max(.01,scale)):0
                                     onScreenEdgePressed:at=>display.beginTouch(screen.mapToItem(display,at.x,at.y))
                                     onScreenEdgeMoved:at=>display.moveTouch(screen.mapToItem(display,at.x,at.y))
                                     onScreenEdgeReleased:at=>display.endTouch(screen.mapToItem(display,at.x,at.y))
@@ -1080,7 +1114,7 @@ Rectangle {
                                             anchors.centerIn:parent;width:parent.width-Theme.gapXxxl;spacing:Theme.gapMd
                                             BrandMark {anchors.horizontalCenter:parent.horizontalCenter;size:Theme.gapXxxl*3}
                                             StudioHeading {width:parent.width;horizontalAlignment:Text.AlignHCenter;text:view.pendingLabel;color:Theme.deviceScreenText;size:Theme.fontDisplay;wrapMode:Text.NoWrap;elide:Text.ElideMiddle}
-                                            Text {width:parent.width;horizontalAlignment:Text.AlignHCenter;text:view.pendingTarget || !view.pendingAvd?qsTr("Connecting the picture…"):qsTr("Android is starting…");color:Theme.deviceScreenMuted;font.pixelSize:Theme.fontBody}
+                                            Text {width:parent.width;horizontalAlignment:Text.AlignHCenter;text:view.pendingTarget?qsTr("Connecting the picture…"):String(view.pendingDevice || "").indexOf("sim:")===0?qsTr("Apple simulator is starting…"):!view.pendingAvd?qsTr("Connecting the picture…"):qsTr("Android is starting…");color:Theme.deviceScreenMuted;font.pixelSize:Theme.fontBody}
                                             // Starting takes a while with no measure of how far along it is, so
                                             // this says only that it is still going.
                                             Item {
@@ -1194,9 +1228,9 @@ Rectangle {
                                 DeviceHero {
                                     objectName:"nativeEmptyState"
                                     anchors.fill:parent;visible:!view.deviceShown
-                                    title:view.connecting?qsTr("Connecting"):view.airplaySelected?(view.live.status==="connected"?(view.live.mirroring===true?qsTr("Waiting for a new iPhone picture"):qsTr("Ready for your iPhone")):qsTr("Connect your iPhone over Wi-Fi")):view.platform==="ios" && !view.hasTarget?(view.appleTarget==="device"?qsTr("Plug in your iPhone."):qsTr("Connect a Mac.")):qsTr("Give your agent a phone.")
-                                    body:view.airplaySelected?(view.live.mirroring===true?qsTr("If no picture appears, stop Screen Mirroring on the iPhone and select Tomacco again. Restart AirPlay below if the receiver stopped responding."):qsTr("Open Control Center on the iPhone, choose Screen Mirroring, then Tomacco. Both devices must be on the same network.")+(view.live.pin?" "+qsTr("AirPlay code: %1").arg(view.live.pin):"")):view.platform==="ios" && !view.hasTarget?(view.appleTarget==="device"?qsTr("Plug it in and unlock it. Build Swift apps on Linux and control them from here."):qsTr("The Apple simulator needs a Mac with Xcode. Yours or a rented one, over SSH.")):qsTr("It builds, runs, taps through and debugs iOS and Android apps. On Linux. No Mac needed.")
-                                    actionText:view.airplaySelected?(view.live.status==="connected"?qsTr("Restart AirPlay"):qsTr("Start AirPlay")):view.hasTarget?qsTr("Connect %1").arg(view.deviceName):view.platform==="ios"?(view.appleTarget==="device"?qsTr("Set up iPhone"):qsTr("Set up Mac")):qsTr("Add a device")
+                                    title:view.connecting?qsTr("Connecting"):view.airplaySelected?(view.live.status==="connected"?(view.live.mirroring===true?qsTr("Waiting for a new iPhone picture"):qsTr("Ready for your iPhone")):qsTr("Connect your iPhone over Wi-Fi")):view.platform==="ios" && !view.hasTarget?(view.appleTarget==="device"?qsTr("Plug in your iPhone."):view.appleTarget==="linux_sim"?qsTr("Create an Apple simulator."):qsTr("Connect a Mac.")):qsTr("Give your agent a phone.")
+                                    body:view.airplaySelected?(view.live.mirroring===true?qsTr("If no picture appears, stop Screen Mirroring on the iPhone and select Tomacco again. Restart AirPlay below if the receiver stopped responding."):qsTr("Open Control Center on the iPhone, choose Screen Mirroring, then Tomacco. Both devices must be on the same network.")+(view.live.pin?" "+qsTr("AirPlay code: %1").arg(view.live.pin):"")):view.platform==="ios" && !view.hasTarget?(view.appleTarget==="device"?qsTr("Plug it in and unlock it. Build Swift apps on Linux and control them from here."):view.appleTarget==="linux_sim"?qsTr("Run iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro simulators directly on Linux — no Mac needed."):qsTr("The Apple simulator needs a Mac with Xcode. Yours or a rented one, over SSH.")):qsTr("It builds, runs, taps through and debugs iOS and Android apps. On Linux. No Mac needed.")
+                                    actionText:view.airplaySelected?(view.live.status==="connected"?qsTr("Restart AirPlay"):qsTr("Start AirPlay")):view.hasTarget?qsTr("Connect %1").arg(view.deviceName):view.platform==="ios"?(view.appleTarget==="device"?qsTr("Set up iPhone"):view.appleTarget==="linux_sim"?qsTr("Manage simulators"):qsTr("Set up Mac")):qsTr("Add a device")
                                     errorText:display.error || (view.airplaySelected?view.live.error || "":"")
                                     secondaryText:view.projectPath?"":qsTr("Open a project")
                                     onSecondary:projectFolder.open()
@@ -1207,7 +1241,7 @@ Rectangle {
                                         {key:"device",label:qsTr("Device"),detail:view.deviceName || qsTr("Choose a device"),done:view.hasTarget},
                                         {key:"run",label:qsTr("Run"),detail:qsTr("Run app"),done:view.appRunning}
                                     ]
-                                    onAction:{if(view.airplaySelected)view.restartAirplay();else if(view.hasTarget)view.connectTarget();else if(view.platform==="ios"){if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else macSetup.open()}else workspace.showTab("devices")}
+                                    onAction:{if(view.airplaySelected)view.restartAirplay();else if(view.hasTarget)view.connectTarget();else if(view.platform==="ios"){if(view.appleTarget==="device"){iphoneSetup.open();view.diagnoseIos()}else if(view.appleTarget==="linux_sim"){workspace.chooseDevicePlatform("ios");workspace.showTab("devices")}else macSetup.open()}else workspace.showTab("devices")}
                                     onStepChosen:key=>{if(key==="project")projectFolder.open();else if(key==="device")workspace.showTab("devices");else if(view.projectPath && view.hasTarget)view.launch();else commandPalette.open()}
                                 }
                             }
@@ -1233,6 +1267,7 @@ Rectangle {
                                     StudioButton {objectName:"nativeFrameToggle";text:qsTr("Frame");displayText:"";iconName:"frame";selected:view.showDeviceFrame;quiet:true;visible:view.hasFrame;tip:view.frameMatch.source==="display-match"?qsTr("Reference frame recognized from the display size; the frame geometry is approximated"):qsTr("Show the device frame; Android provides the real status bar");onClicked:view.showDeviceFrame=!view.showDeviceFrame}
                                     StudioButton {text:qsTr("Color");displayText:"";iconName:"color";quiet:true;visible:view.hasFrame && view.showDeviceFrame && view.frameProfile.colors.length>1;tip:view.frameProfile.colorNames?ColorNames.name(view.frameProfile.colorNames[view.frameFinish]):qsTr("Case color");onClicked:view.frameFinish=(view.frameFinish+1)%view.frameProfile.colors.length}
                                     Rectangle {width:Theme.controlHeight;height:1;color:Theme.subtle;visible:!!view.live.session}
+                                    StudioButton {objectName:"nativeFreezeSimulator";text:qsTr("Freeze simulator");displayText:"";iconName:"pause";quiet:true;tip:qsTr("Freeze simulator to 0% CPU (instant wake)");visible:!!view.live.session && view.isLinuxSim(view.live);onClicked:view.freezeLiveSimulator()}
                                     StudioButton {text:qsTr("Disconnect");displayText:"";iconName:"unplug";quiet:true;tip:text;visible:!!view.live.session;onClicked:view.stop()}
                                 }
                             }

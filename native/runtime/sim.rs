@@ -392,12 +392,17 @@ pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<SimDevice> {
         .map(|f| (f.width, f.height))
         .unwrap_or((endpoints.width, endpoints.height));
 
+    let profile_id = ios_sim::match_profile_id(&endpoints.model);
+    let device_family = ios_sim::device_family(&endpoints.model);
     shared.lock().unwrap().update(json!({
         "transport": "x86sim/simfb",
         "codec": "simfb",
         "simfb_ring": ring_path,
         "simulator": true,
         "simulator_name": name,
+        "device_family": device_family,
+        "profile_id": profile_id,
+        "profile_source": if profile_id.is_some() { "simulator-model" } else { "unknown" },
         "name": if endpoints.model.is_empty() { name.clone() } else { format!("{} · {}", endpoints.model, name) },
         "width": width,
         "height": height,

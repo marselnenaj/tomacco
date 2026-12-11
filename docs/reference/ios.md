@@ -1490,7 +1490,7 @@ Annotations: writes, not idempotent, closed world.
 | Argument | Type | Required | Default | Details |
 | --- | --- | --- | --- | --- |
 | `device` | string | yes |  | Simulator name or canonical ID (sim:&lt;name&gt;). |
-| `action` | string | yes |  | one of `launch`, `terminate`, `open_url`, `ui`, `status_bar`, `biometric`, `shake`, `orientation`, `fold`, `crown`, `logs`, `aot_status` |
+| `action` | string | yes |  | one of `launch`, `terminate`, `open_url`, `ui`, `status_bar`, `biometric`, `shake`, `orientation`, `fold`, `crown`, `logs`, `aot_status`, `fidelity`, `locale`, `timezone`, `clone`, `pair`, `unpair`, `pairs`, `saved_save`, `saved_list`, `saved_restore` |
 | `bundle_id` | string |  | `""` |  |
 | `url` | string |  | `""` |  |
 | `setting` | string |  | `""` |  |

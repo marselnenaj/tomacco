@@ -1632,5 +1632,269 @@
       "bottom": 24,
       "left": 0
     }
+  },
+  {
+    "id": "ipadpro13",
+    "name": "iPad Pro 13-inch",
+    "display": "13.0″",
+    "width": 1032,
+    "height": 1376,
+    "pixels": "2064 × 2752",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Current",
+    "cutout": "none",
+    "radius": 24,
+    "bezel": 18,
+    "colors": [
+      "#2e2f32",
+      "#e2e3e5"
+    ],
+    "colorNames": [
+      "Space Black",
+      "Silver"
+    ],
+    "source": "https://www.apple.com/ipad-pro/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "iPad Pro 13-inch (M4/M5) simulator profile. Continuous corner radius and flat bezel.",
+    "safePortrait": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    },
+    "safeLandscape": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    }
+  },
+  {
+    "id": "ipadpro11",
+    "name": "iPad Pro 11-inch",
+    "display": "11.0″",
+    "width": 834,
+    "height": 1210,
+    "pixels": "1668 × 2420",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Current",
+    "cutout": "none",
+    "radius": 24,
+    "bezel": 18,
+    "colors": [
+      "#2e2f32",
+      "#e2e3e5"
+    ],
+    "colorNames": [
+      "Space Black",
+      "Silver"
+    ],
+    "source": "https://www.apple.com/ipad-pro/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "iPad Pro 11-inch (M4/M5) and iPad Air 11-inch simulator profile.",
+    "safePortrait": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    },
+    "safeLandscape": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    }
+  },
+  {
+    "id": "ipadmini",
+    "name": "iPad mini",
+    "display": "8.3″",
+    "width": 756,
+    "height": 1158,
+    "pixels": "1512 × 2316",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Current",
+    "cutout": "none",
+    "radius": 22,
+    "bezel": 18,
+    "colors": [
+      "#2e2f32",
+      "#e2e3e5",
+      "#e8f2ff"
+    ],
+    "colorNames": [
+      "Space Black",
+      "Silver",
+      "Glacier"
+    ],
+    "source": "https://www.apple.com/ipad-mini/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "iPad mini simulator profile.",
+    "safePortrait": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    },
+    "safeLandscape": {
+      "top": 24,
+      "right": 0,
+      "bottom": 20,
+      "left": 0
+    }
+  },
+  {
+    "id": "watchultra",
+    "name": "Apple Watch Ultra",
+    "display": "49 mm",
+    "width": 211,
+    "height": 257,
+    "pixels": "422 × 514",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Other",
+    "cutout": "none",
+    "radius": 44,
+    "bezel": 18,
+    "colors": [
+      "#c9c7c1",
+      "#28292b"
+    ],
+    "colorNames": [
+      "Silver",
+      "Black"
+    ],
+    "source": "https://www.apple.com/apple-watch-ultra/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "Apple Watch Ultra 49 mm watchOS simulator profile.",
+    "safePortrait": {
+      "top": 28,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "safeLandscape": {
+      "top": 28,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    }
+  },
+  {
+    "id": "watch12",
+    "name": "Apple Watch Series 12",
+    "display": "46 mm",
+    "width": 208,
+    "height": 248,
+    "pixels": "416 × 496",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Other",
+    "cutout": "none",
+    "radius": 46,
+    "bezel": 14,
+    "colors": [
+      "#28292b",
+      "#e2e3e5"
+    ],
+    "colorNames": [
+      "Black",
+      "Silver"
+    ],
+    "source": "https://www.apple.com/apple-watch/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "Apple Watch Series 10/11/12 and SE watchOS simulator profile.",
+    "safePortrait": {
+      "top": 26,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "safeLandscape": {
+      "top": 26,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    }
+  },
+  {
+    "id": "appletv4k",
+    "name": "Apple TV 4K",
+    "display": "4K",
+    "width": 1920,
+    "height": 1080,
+    "pixels": "3840 × 2160",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Other",
+    "cutout": "none",
+    "radius": 6,
+    "bezel": 14,
+    "colors": [
+      "#18181a"
+    ],
+    "colorNames": [
+      "Black"
+    ],
+    "source": "https://www.apple.com/apple-tv-4k/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "Apple TV 4K tvOS simulator display frame.",
+    "safePortrait": {
+      "top": 60,
+      "right": 80,
+      "bottom": 60,
+      "left": 80
+    },
+    "safeLandscape": {
+      "top": 60,
+      "right": 80,
+      "bottom": 60,
+      "left": 80
+    }
+  },
+  {
+    "id": "visionpro",
+    "name": "Apple Vision Pro",
+    "display": "4K",
+    "width": 1920,
+    "height": 1080,
+    "pixels": "3840 × 2160",
+    "dpr": 2,
+    "platform": "ios",
+    "family": "Other",
+    "cutout": "none",
+    "radius": 24,
+    "bezel": 14,
+    "colors": [
+      "#d9dbdf"
+    ],
+    "colorNames": [
+      "Silver"
+    ],
+    "source": "https://www.apple.com/apple-vision-pro/specs/",
+    "verifiedAt": "2026-12-11",
+    "confidence": "spec-resolution; reference-layout",
+    "notes": "Apple Vision Pro visionOS simulator viewport frame.",
+    "safePortrait": {
+      "top": 24,
+      "right": 24,
+      "bottom": 24,
+      "left": 24
+    },
+    "safeLandscape": {
+      "top": 24,
+      "right": 24,
+      "bottom": 24,
+      "left": 24
+    }
   }
 ]

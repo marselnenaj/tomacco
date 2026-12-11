@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-6cb6ff" alt="License: GPL-2.0-or-later"></a>
-  <img src="https://img.shields.io/badge/version-1.7.0-7dffd0" alt="Version 1.7.0">
+  <img src="https://img.shields.io/badge/version-1.8.0-7dffd0" alt="Version 1.8.0">
   <img src="https://img.shields.io/badge/iOS_runtime-experimental-b58cff" alt="iOS runtime: experimental">
   <img src="https://img.shields.io/badge/made_for-Omarchy-b58cff" alt="Made for Omarchy">
 </p>
@@ -51,7 +51,7 @@ see [requirements and limits](#the-virtual-ios-device).
 | **iPhone over USB** | Build with xtool, sign, install and view through WebDriverAgent; physical-device execution not qualified | [iPhone guide](docs/iphone.md) |
 | **Mac over SSH** | Use Xcode builds, XCTest, the Simulator and App Store validation; not qualified | [Mac route](docs/iphone.md#the-mac-route) |
 
-New in **1.7.0**: **Linux-native Apple simulators (`ios.sim.*`, `sim:<name>`)** powered
+New in **1.8.0**: **Linux-native Apple simulators (`ios.sim.*`, `sim:<name>`)** powered
 out-of-process by GPL-3.0-or-later [`x86sim`](https://github.com/x86sim/x86sim) with zero macOS
 VM: 10–30 s boots, zero-copy `SIMFB` shared-memory live rendering in Tomacco's native Qt desktop
 (no video encode/decode), direct `simhid.sock` multi-touch/button input, `SIMAX` accessibility
@@ -175,8 +175,8 @@ image: `tomaccoctl` from the signed release package, a JDK, Gradle and the Andro
 iPhone. Building it accepts Google's Android SDK license:
 
 ```sh
-docker build --build-arg ACCEPT_ANDROID_SDK_LICENSE=1 -t tomacco-container:1.7.0 packaging/container
-claude mcp add --transport stdio --scope user tomacco -- docker run -i --rm -v tomacco-data:/data tomacco-container:1.7.0 mcp
+docker build --build-arg ACCEPT_ANDROID_SDK_LICENSE=1 -t tomacco-container:1.8.0 packaging/container
+claude mcp add --transport stdio --scope user tomacco -- docker run -i --rm -v tomacco-data:/data tomacco-container:1.8.0 mcp
 ```
 
 [Container image](docs/container.md) covers the emulator, KVM, USB phones and what was tested.
@@ -237,7 +237,7 @@ Every guest processor is emulated, so performance is far below a physical phone.
 
 ## Status and limits
 
-Tomacco 1.7.0 was developed and tested on one workstation: x86_64 Arch Linux with
+Tomacco 1.8.0 was developed and tested on one workstation: x86_64 Arch Linux with
 Omarchy, Qt 6.12 and Rust 1.100. These local and offline checks do not qualify every
 distribution or physical device.
 The published **1.5.0 x86_64 portable package** passed dependency, CLI, installation

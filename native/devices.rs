@@ -360,6 +360,9 @@ fn label(a: &Value) -> Result {
     }))
 }
 fn info(platform: &str, device: &str) -> Result {
+    if crate::ios_sim::is_sim_device(device) {
+        return crate::ios_sim::device_info(device);
+    }
     identifier(device, "device ID", None)?;
     if platform == "ios" {
         return run(argv(&[&tc::find("ideviceinfo")?, "-u", device]));
@@ -458,9 +461,18 @@ fn app_log_filter(device: &str, id: &str) -> Result<Vec<String>> {
     Ok(argv(&["--pid", pid]))
 }
 fn screenshot(a: &Value) -> Result {
-    let device = identifier(s(a, "device"), "device ID", None)?;
+    let raw_device = s(a, "device");
     let target = output_path(s(a, "path"))?;
     fs::create_dir_all(target.parent().unwrap())?;
+    if crate::ios_sim::is_sim_device(raw_device) {
+        return submit(
+            "iOS simulator screenshot",
+            json!([{"argv":crate::ios_sim::screenshot_command(raw_device, &target)?,"artifacts":[target]}]),
+            120,
+            json!({}),
+        );
+    }
+    let device = identifier(raw_device, "device ID", None)?;
     if s(a, "platform") == "ios" {
         submit(
             "iOS screenshot",
@@ -642,6 +654,31 @@ pub fn handle(op: &str, a: &Value) -> Result {
             Ok(result)
         }
         "device.install" => {
+            if crate::ios_sim::is_sim_device(device) {
+                let files = strings(&a["paths"])
+                    .iter()
+                    .map(|p| path(p, true, true))
+                    .collect::<Result<Vec<_>>>()?;
+                let ext = files
+                    .first()
+                    .and_then(|p| p.extension())
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_ascii_lowercase();
+                if files.len() != 1 || !matches!(ext.as_str(), "app" | "ipa") {
+                    return Err(Error::new(
+                        "invalid_artifact",
+                        "iOS simulator installation requires one .app bundle or .ipa file",
+                    ));
+                }
+                let command = crate::ios_sim::install_command(device, &files[0])?;
+                return submit(
+                    "Install simulator app",
+                    json!([{"argv":command}]),
+                    300,
+                    json!({}),
+                );
+            }
             identifier(device, "device ID", None)?;
             let files = strings(&a["paths"])
                 .iter()
@@ -702,6 +739,17 @@ pub fn handle(op: &str, a: &Value) -> Result {
             submit("Install app", json!([{"argv":command}]), 300, json!({}))
         }
         "device.app" => {
+            if crate::ios_sim::is_sim_device(device) {
+                bundle(id)?;
+                let action = s(a, "action");
+                let command = crate::ios_sim::app_command(device, id, action)?;
+                return submit(
+                    &format!("{action} {id}"),
+                    json!([{"argv":command}]),
+                    120,
+                    json!({}),
+                );
+            }
             identifier(device, "device ID", None)?;
             bundle(id)?;
             let action = s(a, "action");
@@ -767,6 +815,15 @@ pub fn handle(op: &str, a: &Value) -> Result {
             Ok(artifact)
         }
         "device.logs" => {
+            if crate::ios_sim::is_sim_device(device) {
+                let command = crate::ios_sim::logs_command(device, id)?;
+                return submit(
+                    "Simulator logs",
+                    json!([{"argv":command,"duration":n(a,"duration")}]),
+                    n(a, "duration") + 10,
+                    json!({}),
+                );
+            }
             identifier(device, "device ID", None)?;
             let filter = s(a, "filter");
             let mut process = String::new();
