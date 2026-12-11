@@ -11,13 +11,19 @@ run and test Android and iOS apps the same way. See the [README](../README.md).
 
 ## Is the virtual iPhone a simulator?
 
-No. Tomacco's virtual iOS device is an emulated phone: a patched QEMU translates every ARM instruction
-of the guest in software, and it boots Apple's iOS 27 from restore images you supply,
-with arm64 apps you build on Linux. It is an experimental research runtime, not a
-qualified simulator, and far slower than a real phone. See
-[Virtual iOS device](virtual-ios/README.md).
+Tomacco offers **two separate Apple routes on Linux**:
 
-Tomacco can also drive the real Simulator on a Mac over SSH; see
+1. **Linux-native Apple simulators (`ios.sim.*`, recommended).** On x86_64 Linux with Vulkan,
+   Tomacco drives unmodified ARM64 **iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro**
+   simulators (74 models, iOS/iPadOS/watchOS/tvOS/visionOS 27.x) out-of-process through
+   GPL-3.0-or-later `x86sim`, with zero-copy `SIMFB` live rendering, direct `simhid.sock` input,
+   `SIMAX` accessibility trees and 0% CPU Linux `cgroup v2` freeze/wake. See
+   [Linux-native Apple simulators](iphone.md#linux-native-apple-simulators).
+2. **Virtual iOS device (`ios.virtual.*`, experimental).** A patched QEMU full-system emulator
+   that boots Apple iOS 27 restore images you supply. It is an experimental research runtime and
+   much slower than the native simulator. See [Virtual iOS device](virtual-ios/README.md).
+
+Tomacco can also drive Apple's Simulator on a Mac over SSH; see
 [the Mac route](iphone.md#the-mac-route). That route has not been qualified.
 
 ## Is Android emulated too?
@@ -27,11 +33,11 @@ with an emulator called `Tomacco`, or on a phone. See [Android](android.md).
 
 ## Do I need a Mac?
 
-Not for Android, and not for the virtual iOS device: its Image4 boot manifest is
-prepared on Linux, with no Mac or Apple signing request. Building iOS apps on Linux uses
-xtool and Apple's SDK imported from an `Xcode.xip` that you download from Apple
-yourself; Xcode itself does not run on Linux. A Mac is only needed for the optional Mac
-route (Xcode builds, XCTest, the Simulator). See [iPhone](iphone.md).
+Not for Android, not for the Linux-native Apple simulators (`ios.sim.*`), and not for the
+experimental virtual iOS device. Building iOS apps on Linux uses xtool and Apple's SDK imported
+from an `Xcode.xip` that you download from Apple yourself; Xcode itself does not run on Linux.
+A Mac is only needed for the optional Mac route (native Xcode GUI/archive builds over SSH). See
+[iPhone](iphone.md).
 
 ## What do I need for a real iPhone?
 

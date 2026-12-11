@@ -366,7 +366,8 @@ copies the same call for a terminal or a script, for example
 Drag an app from the file manager onto the device view to install it on the
 device shown there, or on the chosen one when none is live. Android devices
 take one or more `.apk` files (split APKs install together), an iPhone over USB
-one signed `.ipa`; both go through `device.install` and show up as a job under
+one signed `.ipa`, and a Linux Apple simulator (`sim:<name>`) an `.app` bundle or
+`.ipa` file; all three go through `device.install` and show up as a job under
 **Builds & jobs**. On the virtual iOS device's picture, docked or in its own
 window, an `.app` bundle is added to the profile through
 `ios.virtual.configure` and, while the phone runs, installed at once
@@ -413,6 +414,27 @@ everything, or from info, warnings or errors up, filtered by logcat. The search 
 keeps lines with a text, and errors and warnings are coloured. The pane reads a
 `device.logs` job and starts a new one when a capture ends or the app or level
 changes; closing the pane or pausing it ends the capture.
+
+### Apple Simulators on Linux
+
+Under **Devices → Apple**, **Apple Simulators on Linux** manages all 74 Apple simulator models
+across **iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro** backed out-of-process by
+GPL-3.0-or-later `x86sim` (see [iPhone](iphone.md#linux-native-apple-simulators)).
+
+- **New simulator** filters all 74 models by platform and resolution, checks whether the matching
+  iOS, watchOS, tvOS or visionOS runtime is installed, and offers a one-click runtime download when
+  one is missing.
+- **Runtimes** lists official Apple 27.x runtimes with installed status and download actions;
+  **Import Xcode.xip** extracts `SimulatorHID`, `CoreSimulatorBridge` and the Swift/iOS SDK from
+  your own `Xcode.xip`.
+- Each created simulator offers **Open** (zero-copy `SIMFB` live view), **Wake** (`<50 ms` thaw
+  from freeze), **Start**, **Freeze** (0% CPU via Linux `cgroup v2`), **Stop** and **Manage**
+  (Light/Dark appearance, clean 9:41 status bar, Face ID, Shake, fast 2x vs native 3x mode,
+  `.app`/`.ipa` install, clone, saved states and delete).
+- On the **Live device** stage, **Apple → Simulator on Linux** auto-starts or wakes the chosen
+  `sim:<name>` simulator on **Connect**, renders inside matching vector frames (including iPad Pro,
+  iPad mini, Apple Watch, Apple TV 4K and Apple Vision Pro), accepts `.app`/`.ipa` drops, runs
+  projects and adds a one-click **Freeze** button to the device rail.
 
 ### Pairing over Wi-Fi
 
