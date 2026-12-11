@@ -2913,6 +2913,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Videodecoder niet beschikbaar</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Framering van de simulator is niet beschikbaar</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5328,6 +5332,74 @@ SSH gebruikt je bestaande sleutels en de bekende hostidentiteit.</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>Apparaatreservering overnemen</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Omgeving van iOS-simulator bedienen</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS-simulator aanmaken</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS-simulator verwijderen</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple-simulatorruntime downloaden</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode-simulatorondersteuning uitpakken</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS-simulator bevriezen</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>App op iOS-simulator installeren</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim-simulatormotor installeren</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple-simulatorruntimes weergeven</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS-simulatormodellen weergeven</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS-simulatoren weergeven</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Toegankelijkheidsboom van iOS-simulator lezen</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>XCTest op iOS-simulator uitvoeren</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS-simulator starten</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS-simulator stoppen</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS-simulator ontdooien</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Gereedheid van iOS-simulator</translation>
     </message>
 </context>
 <context>

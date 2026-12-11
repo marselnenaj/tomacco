@@ -2919,6 +2919,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Видеодекодер недоступен</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Кольцевой буфер кадров симулятора недоступен</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5338,6 +5342,74 @@ SSH использует ваши существующие ключи и изв�
     <message>
         <source>Take over a device reservation</source>
         <translation>Перехватить бронирование устройства</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Управлять средой симулятора iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Создать симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Удалить симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Скачать среду выполнения симулятора Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Извлечь поддержку симулятора из Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Заморозить симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Установить приложение в симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Установить движок симулятора x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Список сред выполнения симулятора Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Список моделей симулятора iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Список симуляторов iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Прочитать дерево доступности симулятора iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Запустить XCTest в симуляторе iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Запустить симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Остановить симулятор iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Разморозить симулятор iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Готовность симулятора iOS</translation>
     </message>
 </context>
 <context>

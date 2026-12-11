@@ -2907,6 +2907,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>ビデオデコーダーが利用できません</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>シミュレータのフレームリングを利用できません</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH は既存の鍵と既知のホスト ID を使用します。</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>デバイス予約を引き継ぐ</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS シミュレータ環境を制御</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS シミュレータを作成</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS シミュレータを削除</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple シミュレータランタイムをダウンロード</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode シミュレータサポートを展開</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS シミュレータを凍結</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS シミュレータにアプリをインストール</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim シミュレータエンジンをインストール</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple シミュレータランタイム一覧</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS シミュレータモデル一覧</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS シミュレータ一覧</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS シミュレータのアクセシビリティツリーを取得</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS シミュレータで XCTest を実行</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS シミュレータを起動</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS シミュレータを停止</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS シミュレータを再開</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS シミュレータの準備状態</translation>
     </message>
 </context>
 <context>

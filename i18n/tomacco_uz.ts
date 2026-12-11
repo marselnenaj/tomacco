@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Video dekoder mavjud emas</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Simulyator kadrlar halqasi mavjud emas</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH mavjud kalitlaringiz va maʼlum xost identifikatoridan foydalanadi.</transla
     <message>
         <source>Take over a device reservation</source>
         <translation>Qurilma bandlovini oʻz qoʻliga olish</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS simulyatori muhitini boshqarish</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS simulyatori yaratish</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS simulyatorini o&apos;chirish</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple simulyator muhitini yuklab olish</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode simulyator qo&apos;llab-quvvatlashini ajratib olish</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS simulyatorini muzlatish</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS simulyatoriga ilova o&apos;rnatish</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim simulyator dvigatelini o&apos;rnatish</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple simulyator muhitlari ro&apos;yxati</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS simulyator modellari ro&apos;yxati</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS simulyatorlari ro&apos;yxati</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS simulyatori qulaylik daraxtini o&apos;qish</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS simulyatorida XCTest bajarish</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS simulyatorini ishga tushirish</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS simulyatorini to&apos;xtatish</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS simulyatorini uyg&apos;otish</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS simulyatori tayyorligi</translation>
     </message>
 </context>
 <context>

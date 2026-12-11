@@ -57,6 +57,8 @@ fn summary(doctor: &Value, avds: &Value, devices: &Value, virtual_phone: Option<
                     .map(|device| {
                         let kind = if device["kind"] == "emulator" {
                             "emulator"
+                        } else if device["kind"] == "simulator" {
+                            "simulator"
                         } else {
                             "physical"
                         };
@@ -102,9 +104,10 @@ fn summary(doctor: &Value, avds: &Value, devices: &Value, virtual_phone: Option<
                 "application":status["application"]})
         }
     };
+    let simulator = crate::ios_sim::capability_summary();
     json!({
         "android":{"build":android_build,"emulator":emulator,"devices":android_devices},
-        "ios":{"build":ios_build,"devices":iphone,"virtual_iphone":virtual_iphone},
+        "ios":{"build":ios_build,"devices":iphone,"virtual_iphone":virtual_iphone,"simulator":simulator},
         "desktop":{"ready":doctor["desktop"]["loadable"] != false},
         "ocr":capability(&[("tesseract", crate::screen_ocr::available())]),
         "testing":crate::ios_emulator::ui_testing::matrix(),

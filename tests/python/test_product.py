@@ -2023,7 +2023,7 @@ class ProtocolTests(Isolated):
         self.assertEqual(replies[4]["result"]["structuredContent"], json.loads(replies[4]["result"]["content"][0]["text"]))
         self.assertIn("contents", replies[5]["result"])
         capabilities = json.loads(replies[6]["result"]["contents"][0]["text"])
-        self.assertEqual(sorted(capabilities["ios"]), ["build", "devices", "virtual_iphone"])
+        self.assertEqual(sorted(capabilities["ios"]), ["build", "devices", "simulator", "virtual_iphone"])
         self.assertIsInstance(capabilities["android"]["emulator"]["ready"], bool)
         tool = next(t for t in replies[2]["result"]["tools"] if t["name"] == "capabilities")
         self.assertEqual(tool["outputSchema"]["required"], ["android", "ios", "desktop"])

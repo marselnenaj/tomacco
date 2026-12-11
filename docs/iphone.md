@@ -19,6 +19,7 @@ and please report what you find.
 | A new Swift app in xtool's project format | The [Linux route](#from-zero-to-a-running-app) below |
 | An Xcode or Flutter iOS project, and no Mac | [Flutter, Xcode projects, crash reports and the App Store](#flutter-xcode-projects-crash-reports-and-the-app-store) |
 | An Xcode or Flutter iOS project and a Mac | The [Mac route](#the-mac-route) |
+| No iPhone, on x86_64 Linux with Vulkan | [Linux-native Apple simulators (`ios.sim.*`)](#linux-native-apple-simulators) |
 | No iPhone and your own iOS restore image | The experimental [virtual iOS device](virtual-ios/README.md) |
 | An iPhone to see and control on the desktop, by cable or over Wi-Fi | [See and control the iPhone live](#see-and-control-the-iphone-live) |
 
@@ -26,6 +27,28 @@ The Linux route compiles [xtool](https://github.com/xtool-org/xtool)'s SwiftPM p
 format. `project.import_xcode` writes that format for an `.xcodeproj`, and
 `ios.flutter_build` builds a Flutter iOS project on Linux by other means; both need the
 toolkit [described below](#flutter-xcode-projects-crash-reports-and-the-app-store).
+
+## Linux-native Apple simulators
+
+On x86_64 Linux, Tomacco drives unmodified ARM64 iOS, iPadOS, watchOS, tvOS and visionOS 27.2
+simulators out-of-process through GPL-3.0-or-later [x86sim](https://github.com/x86sim/x86sim)
+with no macOS VM. Every simulator appears in `device.list` as `sim:<name>` and works with
+`runtime.start` (zero-copy `SIMFB` 60 fps live view in Tomacco's native Qt desktop and direct
+`simhid.sock` input), `runtime.observe`, `screen.*` (via `SIMAX` accessibility trees),
+`project.run` and ARM64 XCTest (`ios.sim.test`).
+
+```sh
+tomaccoctl call ios.sim.status '{}'
+tomaccoctl call ios.sim.install '{}' --wait
+tomaccoctl call ios.sim.setup_xcode '{"xcode_xip":"/absolute/Xcode_27.2.xip"}' --wait
+tomaccoctl call ios.sim.runtime_fetch '{"build":"24B8117"}' --wait
+tomaccoctl call ios.sim.create '{"name":"iphone18","model":"iPhone 18 Pro"}'
+tomaccoctl call ios.sim.start '{"device":"sim:iphone18"}' --wait
+tomaccoctl call runtime.start '{"platform":"ios","device":"sim:iphone18"}'
+# Freeze to 0% CPU via Linux cgroup v2, then wake in <50 ms:
+tomaccoctl call ios.sim.freeze '{"device":"sim:iphone18"}'
+tomaccoctl call ios.sim.thaw '{"device":"sim:iphone18"}'
+```
 
 ## Related projects
 

@@ -63,6 +63,14 @@ Everything that comes from Apple, you have to provide yourself:
   components (Apple's Private Cloud Compute research environment, cloudOS
   23E5207q in the measured setup) and the iPhone userland of an iOS 27 restore
   image (IPSW).
+- **Linux-native simulator runtimes (`ios.sim.*`)**: `x86sim` (GPL-3.0-or-later, invoked
+  strictly out-of-process) runs unmodified Apple simulator runtimes without kernel patches,
+  IM4M manifest changes, or PAC bypasses. Tomacco distributes neither `x86sim` binaries nor
+  any Apple software, hosts no mirror, and ships zero code from non-commercial projects.
+  `ios.sim.setup_xcode` reads only a local `Xcode.xip` you obtained yourself for
+  `SimulatorHID`, `CoreSimulatorBridge`, and the Swift SDK; `ios.sim.runtime_fetch` invokes
+  your installed `x86sim` on explicit request (`destructiveHint: true`, `openWorldHint: true`)
+  to fetch an official simulator runtime directly from Apple's CDN under Apple's applicable terms.
 - **The Xcode SDK** for building iOS apps on Linux (`ios.sdk_install` and
   `ios.toolkit_install` take an `Xcode.xip` that you downloaded from Apple. No
   operation downloads it, or Apple's iOS updates, for you).

@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>वीडियो डिकोडर उपलब्ध नहीं</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>सिम्युलेटर फ्रेम रिंग उपलब्ध नहीं है</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH आपकी मौजूदा कुंजियों और ज्ञा
     <message>
         <source>Take over a device reservation</source>
         <translation>डिवाइस आरक्षण अपने हाथ में लें</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS सिम्युलेटर वातावरण नियंत्रित करें</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS सिम्युलेटर बनाएं</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS सिम्युलेटर हटाएं</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple सिम्युलेटर रनटाइम डाउनलोड करें</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode सिम्युलेटर समर्थन निकालें</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS सिम्युलेटर फ्रीज़ करें</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS सिम्युलेटर पर ऐप इंस्टॉल करें</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim सिम्युलेटर इंजन इंस्टॉल करें</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple सिम्युलेटर रनटाइम सूचीबद्ध करें</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS सिम्युलेटर मॉडल सूचीबद्ध करें</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS सिम्युलेटर सूचीबद्ध करें</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS सिम्युलेटर एक्सेसिबिलिटी ट्री पढ़ें</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS सिम्युलेटर पर XCTest चलाएं</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS सिम्युलेटर शुरू करें</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS सिम्युलेटर रोकें</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS सिम्युलेटर अनफ्रीज़ करें</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS सिम्युलेटर की तैयारी</translation>
     </message>
 </context>
 <context>

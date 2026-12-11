@@ -248,6 +248,7 @@ fn route(name: &str, a: Value) -> Result {
         name if name.starts_with("device.reservation.") || name.starts_with("device.request.") => {
             crate::coordination::handle(name, &a)
         }
+        name if name.starts_with("ios.sim.") => crate::ios_sim::handle(name, &a),
         name if name.starts_with("device.")
             || name.starts_with("android.")
             || name.starts_with("ios.") =>

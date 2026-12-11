@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Kisimbuzi cha video hakipatikani</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Pete ya fremu ya kiigaji haipatikani</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH hutumia funguo zako zilizopo na utambulisho unaojulikana wa seva pangishi.</
     <message>
         <source>Take over a device reservation</source>
         <translation>Chukua uhifadhi wa kifaa</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Dhibiti mazingira ya kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Unda kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Futa kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Pakua mazingira ya kiigaji cha Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Toa msaada wa kiigaji cha Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Gandisha kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Sakinisha programu kwenye kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Sakinisha injini ya kiigaji x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Orodhesha mazingira ya kiigaji cha Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Orodhesha miundo ya kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Orodhesha viigaji vya iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Soma mti wa ufikivu wa kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Endesha XCTest kwenye kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Anzisha kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Simamisha kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Yeyusha kiigaji cha iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Utayari wa kiigaji cha iOS</translation>
     </message>
 </context>
 <context>

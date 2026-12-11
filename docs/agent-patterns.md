@@ -144,7 +144,7 @@ status is not 0. Branch on `code`; show the user `message`; follow `remedy`. Rea
 ## Safe and destructive operations
 
 Every operation carries the four MCP annotations, and `tomaccoctl schema` shows them under
-`annotations`. Of the 296 operations, 105 are read-only and 74 are destructive.
+`annotations`. Of the 313 operations, 110 are read-only and 83 are destructive.
 
 | Annotation | What it means for an agent |
 | --- | --- |
@@ -169,7 +169,9 @@ The destructive ones are `settings.configure`, `catalog.remove`, `project.config
 `ios.emulator.prepare_userland`, `ios.emulator.prepare_restore`, `ios.emulator.build_guest_tools`,
 `ios.emulator.prepare_guest_tools`, `ios.emulator.prepare_cryptexes`, `ios.emulator.inspect_pmp`,
 `ios.emulator.pmp`, `ios.emulator.research`, `ios.virtual.setup`, `ios.virtual.configure`,
-`ios.virtual.cleanup`, `ios.virtual.state_delete`, `ios.virtual.deploy`, `update.apply`, `update.rollback` and `workflow.run`, which runs a destructive
+`ios.virtual.cleanup`, `ios.virtual.state_delete`, `ios.virtual.deploy`, `ios.sim.install`,
+`ios.sim.setup_xcode`, `ios.sim.runtime_fetch`, `ios.sim.create`, `ios.sim.delete`, `ios.sim.start`,
+`ios.sim.stop`, `ios.sim.install_app`, `ios.sim.test`, `update.apply`, `update.rollback` and `workflow.run`, which runs a destructive
 step only when that step is confirmed. The [reference](reference/README.md) marks each.
 
 Two of them are dry runs unless told otherwise. Show the user what the dry run lists, and only

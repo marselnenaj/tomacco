@@ -302,7 +302,24 @@ var titles = {
     "demo.scene.update": QT_TRANSLATE_NOOP("Operations", "Update demo scene"),
     "demo.preview": QT_TRANSLATE_NOOP("Operations", "Render demo preview"),
     "demo.export": QT_TRANSLATE_NOOP("Operations", "Export demo video"),
-    "demo.export.inspect": QT_TRANSLATE_NOOP("Operations", "Validate demo export")
+    "demo.export.inspect": QT_TRANSLATE_NOOP("Operations", "Validate demo export"),
+    "ios.sim.status": QT_TRANSLATE_NOOP("Operations", "iOS simulator readiness"),
+    "ios.sim.install": QT_TRANSLATE_NOOP("Operations", "Install x86sim simulator engine"),
+    "ios.sim.setup_xcode": QT_TRANSLATE_NOOP("Operations", "Extract Xcode simulator support"),
+    "ios.sim.runtimes": QT_TRANSLATE_NOOP("Operations", "List Apple simulator runtimes"),
+    "ios.sim.runtime_fetch": QT_TRANSLATE_NOOP("Operations", "Download Apple simulator runtime"),
+    "ios.sim.models": QT_TRANSLATE_NOOP("Operations", "List iOS simulator models"),
+    "ios.sim.list": QT_TRANSLATE_NOOP("Operations", "List iOS simulators"),
+    "ios.sim.create": QT_TRANSLATE_NOOP("Operations", "Create iOS simulator"),
+    "ios.sim.delete": QT_TRANSLATE_NOOP("Operations", "Delete iOS simulator"),
+    "ios.sim.start": QT_TRANSLATE_NOOP("Operations", "Start iOS simulator"),
+    "ios.sim.stop": QT_TRANSLATE_NOOP("Operations", "Stop iOS simulator"),
+    "ios.sim.freeze": QT_TRANSLATE_NOOP("Operations", "Freeze iOS simulator"),
+    "ios.sim.thaw": QT_TRANSLATE_NOOP("Operations", "Thaw iOS simulator"),
+    "ios.sim.snapshot": QT_TRANSLATE_NOOP("Operations", "Read iOS simulator accessibility tree"),
+    "ios.sim.install_app": QT_TRANSLATE_NOOP("Operations", "Install app on iOS simulator"),
+    "ios.sim.test": QT_TRANSLATE_NOOP("Operations", "Run XCTest on iOS simulator"),
+    "ios.sim.control": QT_TRANSLATE_NOOP("Operations", "Control iOS simulator environment")
 }
 
 function title(operation) {

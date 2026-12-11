@@ -239,6 +239,113 @@ pub fn wda_to_uiautomator(xml: &str, scale: f64, rotation: u64) -> Result<String
     Ok(out)
 }
 
+/// Convert an `x86sim` SIMAX accessibility snapshot (`snapshot --json`) into
+/// Tomacco's UIAutomator-style XML in screenshot pixels so every `screen.*`
+/// operation (`screen.marks`, `screen.tap`, `screen.tree`, `screen.wait`,
+/// `screen.export`) works uniformly on Linux-native iOS simulators.
+pub fn simax_to_uiautomator(snapshot: &Value, scale: f64) -> Result<String> {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let rot = snapshot["rot"].as_u64().unwrap_or(0) / 90;
+    let default_app = snapshot["app"].as_str().unwrap_or("");
+    let mut out = format!(
+        "<?xml version='1.0' encoding='UTF-8'?><hierarchy rotation=\"{rot}\" source=\"simax\">"
+    );
+    if let Some(elements) = snapshot["elements"].as_array() {
+        for el in elements {
+            if el["offscreen"] == true || el["covered"] == true {
+                continue;
+            }
+            let Some(frame) = el["frame"].as_array() else {
+                continue;
+            };
+            if frame.len() < 4 {
+                continue;
+            }
+            let x = (frame[0].as_f64().unwrap_or(0.0) * scale).round() as i64;
+            let y = (frame[1].as_f64().unwrap_or(0.0) * scale).round() as i64;
+            let w = (frame[2].as_f64().unwrap_or(0.0) * scale).round() as i64;
+            let h = (frame[3].as_f64().unwrap_or(0.0) * scale).round() as i64;
+            if w <= 0 || h <= 0 {
+                continue;
+            }
+            let bounds = format!("[{x},{y}][{},{}]", x + w, y + h);
+            let role = el["role"].as_str().unwrap_or("element");
+            let class = match role {
+                "button" => "XCUIElementTypeButton",
+                "textfield" => "XCUIElementTypeTextField",
+                "searchfield" => "XCUIElementTypeSearchField",
+                "switch" => "XCUIElementTypeSwitch",
+                "link" => "XCUIElementTypeLink",
+                "heading" | "text" => "XCUIElementTypeStaticText",
+                "image" => "XCUIElementTypeImage",
+                "icon" => "XCUIElementTypeIcon",
+                "key" => "XCUIElementTypeKey",
+                "tabbar" => "XCUIElementTypeTabBar",
+                "adjustable" => "XCUIElementTypeSlider",
+                "list" => "XCUIElementTypeTable",
+                _ => "XCUIElementTypeOther",
+            };
+            let label = el["label"].as_str().unwrap_or("");
+            let value = el["value"].as_str().unwrap_or("");
+            let id = el["id"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .or_else(|| el["ref"].as_str())
+                .unwrap_or("");
+            let app = el["app"].as_str().unwrap_or(default_app);
+            let editable = matches!(role, "textfield" | "searchfield");
+            let checkable = role == "switch";
+            let clickable = matches!(
+                role,
+                "button"
+                    | "link"
+                    | "switch"
+                    | "icon"
+                    | "key"
+                    | "adjustable"
+                    | "textfield"
+                    | "searchfield"
+            );
+            let scrollable = role == "list";
+            let enabled = el["enabled"] != false;
+            let focused = el["focused"] == true;
+            let selected = el["selected"] == true;
+            let checked = checkable && (value == "1" || value == "true" || value == "on");
+            let text = if !editable && !label.is_empty() {
+                label
+            } else if !value.is_empty() {
+                value
+            } else {
+                label
+            };
+            let desc = if label != text { label } else { "" };
+            out.push_str(&format!(
+                "<node class=\"{}\" text=\"{}\" content-desc=\"{}\" resource-id=\"{}\" package=\"{}\" bounds=\"{}\" clickable=\"{}\" long-clickable=\"false\" checkable=\"{}\" checked=\"{}\" enabled=\"{}\" focused=\"{}\" focusable=\"{}\" scrollable=\"{}\" selected=\"{}\" password=\"false\"/>",
+                xml_escape(class),
+                xml_escape(text),
+                xml_escape(desc),
+                xml_escape(id),
+                xml_escape(app),
+                bounds,
+                clickable,
+                checkable,
+                checked,
+                enabled,
+                focused,
+                editable || clickable,
+                scrollable,
+                selected,
+            ));
+        }
+    }
+    out.push_str("</hierarchy>");
+    Ok(out)
+}
+
 /// The screen's size: the biggest node's right and bottom edge, which is the
 /// window's root.
 pub fn screen_size(nodes: &[Node]) -> (i64, i64) {

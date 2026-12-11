@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>ไม่มีตัวถอดรหัสวิดีโอ</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>วงแหวนเฟรมของตัวจำลองไม่พร้อมใช้งาน</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ SSH ใช้คีย์ที่คุณมีอยู่และตัว�
     <message>
         <source>Take over a device reservation</source>
         <translation>รับช่วงการจองอุปกรณ์</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>ควบคุมสภาพแวดล้อมของตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>สร้างตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>ลบตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>ดาวน์โหลดรันไทม์ของตัวจำลอง Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>แยกการรองรับตัวจำลองจาก Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>แช่แข็งตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>ติดตั้งแอปบนตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>ติดตั้งเอนจินตัวจำลอง x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>แสดงรายการรันไทม์ของตัวจำลอง Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>แสดงรายการรุ่นตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>แสดงรายการตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>อ่านโครงสร้างการช่วยการเข้าถึงของตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>เรียกใช้ XCTest บนตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>เริ่มตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>หยุดตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>ปลุกตัวจำลอง iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>ความพร้อมของตัวจำลอง iOS</translation>
     </message>
 </context>
 <context>

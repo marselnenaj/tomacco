@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>A videódekóder nem érhető el</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>A szimulátor képkocka-gyűrűje nem érhető el</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ Az SSH a meglévő kulcsaidat és az ismert gazdagép-azonosítót használja.</
     <message>
         <source>Take over a device reservation</source>
         <translation>Eszközfoglalás átvétele</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Az iOS-szimulátor környezetének vezérlése</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS-szimulátor létrehozása</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS-szimulátor törlése</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple-szimulátor futtatókörnyezet letöltése</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Az Xcode-szimulátor támogatás kibontása</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS-szimulátor fagyasztása</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Alkalmazás telepítése iOS-szimulátorra</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Az x86sim szimulátormotor telepítése</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple-szimulátor futtatókörnyezetek listázása</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS-szimulátormodellek listázása</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS-szimulátorok listázása</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Az iOS-szimulátor akadálymentességi fájának olvasása</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>XCTest futtatása iOS-szimulátoron</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS-szimulátor indítása</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS-szimulátor leállítása</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS-szimulátor feloldása</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Az iOS-szimulátor készenléte</translation>
     </message>
 </context>
 <context>

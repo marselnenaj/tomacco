@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>El descodificador de vídeo no està disponible</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>L&apos;anell de fotogrames del simulador no està disponible</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH fa servir les teves claus existents i la identitat coneguda de l&apos;amfitr
     <message>
         <source>Take over a device reservation</source>
         <translation>Pren el control de la reserva del dispositiu</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Controla l&apos;entorn del simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Crea un simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Suprimeix el simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Baixa un entorn d&apos;execució del simulador d&apos;Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Extreu el suport del simulador d&apos;Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Congela el simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Instal·la una aplicació al simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Instal·la el motor de simulació x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Llista els entorns d&apos;execució del simulador d&apos;Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Llista els models del simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Llista els simuladors d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Llegeix l&apos;arbre d&apos;accessibilitat del simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Executa XCTest al simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Inicia el simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Atura el simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Descongela el simulador d&apos;iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Disponibilitat del simulador d&apos;iOS</translation>
     </message>
 </context>
 <context>

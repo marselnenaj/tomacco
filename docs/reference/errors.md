@@ -2,7 +2,7 @@
 
 # Error codes
 
-Every error code `tomaccoctl` returns, 548 codes, generated from `assets/errors.json`. A failure is `{"ok":false,"error":{"code":...,"message":...,"remedy":...}}`, and over MCP the same object under `structuredContent.error`. Branch on `code`. The message says what happened this time; when the place that failed has no remedy of its own, `remedy` is the general one below. In the middle column, … stands for a value the message fills in. [All operations](README.md).
+Every error code `tomaccoctl` returns, 561 codes, generated from `assets/errors.json`. A failure is `{"ok":false,"error":{"code":...,"message":...,"remedy":...}}`, and over MCP the same object under `structuredContent.error`. Branch on `code`. The message says what happened this time; when the place that failed has no remedy of its own, `remedy` is the general one below. In the middle column, … stands for a value the message fills in. [All operations](README.md).
 
 | Code | What it means | What to do |
 | --- | --- | --- |
@@ -65,6 +65,7 @@ Every error code `tomaccoctl` returns, 548 codes, generated from `assets/errors.
 | `command_failed` | An SDK tool ran but did not do what Tomacco asked, such as avdmanager not renaming an AVD; its output is in the message. | Read the message, check android.avds for the actual state, and run the step again; nothing else was changed. |
 | `compile_failed` | cmd package compile did not answer Success for the app. | Read the message; the app must be installed and its package manager must accept the compiler filter. |
 | `config_unsupported` | The request was refused; the message says why. | Update the bundle identifier in this project's xtool configuration manually. |
+| `confirmation_required` | A destructive operation requires explicit confirmation matching the target name. | Repeat the call with confirm set to the exact target name. |
 | `conflicting_display_profile` | This device model has its own display; omit display_profile. | Read the message; ios.virtual.status and the job's log show the device's state, and docs/virtual-ios/troubleshooting.md lists known causes. |
 | `conflicting_storage` | The virtual iOS device or its research engine refused the request or stopped answering. | Select one access mode per virtual disk. |
 | `consent_declined` | The person said no, or closed the question, when the MCP client asked them before this step. | Do not repeat the call unless the person changes their mind; ask them what to do instead. |
@@ -202,6 +203,7 @@ Every error code `tomaccoctl` returns, 548 codes, generated from `assets/errors.
 | `invalid_hierarchy` | The hierarchy is larger than 16 MiB. | Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments. |
 | `invalid_hold` | Home hold must be 1–1000 ms. | Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments. |
 | `invalid_host_cpu_policy` | host_cpu_policy must be scheduler or performance. | Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments. |
+| `invalid_image` | Framebuffer dimensions, stride, or pixel data are invalid. | Verify the device is booted and producing frames, then retry the capture. |
 | `invalid_input` | Unknown Flutter command. | Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments. |
 | `invalid_interactive_guest` | An argument, file or response is not in the form Tomacco accepts. | Select an iOS job started with interactive=true. |
 | `invalid_ios_application` | An argument, file or response is not in the form Tomacco accepts. | Name an .ipa archive or an .app directory. |
@@ -280,6 +282,17 @@ Every error code `tomaccoctl` returns, 548 codes, generated from `assets/errors.
 | `ios_setup_needs_input` | … needs: … | Check that pcc_firmware is the unpacked PCC 23E5207q image, move work/boot aside and run the boot stage again. |
 | `ios_setup_out_of_order` | The … stage is not done yet (…); the chain runs in order. | Run the stage the message names first; ios.virtual.setup step plan lists the order. |
 | `ios_setup_partial` | The virtual iOS device or its research engine refused the request or stopped answering. | Move the half-finished output aside (nothing is deleted for you), then run the stage again. |
+| `ios_sim_disk_full` | There is not enough free disk space to download and unpack the Apple simulator runtime. | Free at least 12 GiB on the filesystem holding the simulator data directory and try again. |
+| `ios_sim_failed` | The x86sim simulator engine returned an error or invalid output. | Inspect the error details and run ios.sim.status to check host readiness, runtimes, and Xcode simulator parts. |
+| `ios_sim_freeze_failed` | Writing or settling the simulator cgroup v2 freeze state failed. | Check that the simulator is still running with ios.sim.list and retry. |
+| `ios_sim_freeze_unsupported` | The simulator is not running inside a dedicated Linux cgroup v2 x86sim scope. | Run under a systemd user manager with cgroup v2 enabled so each simulator gets its own x86sim-\*.scope. |
+| `ios_sim_hid_unavailable` | The simulator HID socket (simhid.sock) is unavailable. | Extract Apple SimulatorHID from your own Xcode.xip with ios.sim.setup_xcode and restart the simulator. |
+| `ios_sim_install_invalid` | The downloaded x86sim AppImage failed ELF64 x86_64 or SHA-256 verification. | Retry ios.sim.install or verify the release tag and SHA-256 digest. |
+| `ios_sim_missing` | The x86sim engine is not installed. | Install the pinned GPL-3.0-or-later x86sim AppImage with ios.sim.install or set TOMACCO_X86SIM. |
+| `ios_sim_not_found` | No iOS simulator with that name exists. | List simulators with ios.sim.list or create one with ios.sim.create. |
+| `ios_sim_not_frozen` | No active frozen cgroup v2 scope exists for this simulator. | Check ios.sim.list; boot the simulator with ios.sim.start if it is off. |
+| `ios_sim_not_running` | The iOS simulator is not currently booted. | Boot the simulator with ios.sim.start and wait until it is ready. |
+| `ios_sim_unsupported_host` | x86sim requires an x86_64 Linux host. | Use a physical iPhone over USB or a remote Mac host on this architecture. |
 | `ios_touch_has_no_hover` | The virtual iOS device or its research engine refused the request or stopped answering. | Use click or drag for a touchscreen contact. |
 | `ios_touch_lane_required` | touch_down needs a persistent client; a one-shot call would end with the contact down. | Read the message; ios.virtual.status and the job's log show the device's state, and docs/virtual-ios/troubleshooting.md lists known causes. |
 | `ios_touch_not_down` | No contact is held down for this guest. | Press again with touch_down. |

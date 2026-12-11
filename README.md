@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-6cb6ff" alt="License: GPL-2.0-or-later"></a>
-  <img src="https://img.shields.io/badge/version-1.6.0-7dffd0" alt="Version 1.6.0">
+  <img src="https://img.shields.io/badge/version-1.7.0-7dffd0" alt="Version 1.7.0">
   <img src="https://img.shields.io/badge/iOS_runtime-experimental-b58cff" alt="iOS runtime: experimental">
   <img src="https://img.shields.io/badge/made_for-Omarchy-b58cff" alt="Made for Omarchy">
 </p>
@@ -28,11 +28,11 @@
 Your coding agent can write an app. Tomacco lets it build that app, run it on a
 device, tap through the interface, inspect the result and try again.
 
-The agent and the **native Qt desktop** use the same **296 typed operations**
+The agent and the **native Qt desktop** use the same **313 typed operations**
 through MCP or the `tomaccoctl` JSON CLI. You can watch the live device, take over
 with touch and gestures, and share the same builds, logs and debugging session.
 The desktop has **50 complete translation catalogs plus English**, covering Omarchy's language
-registry. [Translation coverage](i18n/COVERAGE.md) lists the 1,898 marked interface texts and
+registry. [Translation coverage](i18n/COVERAGE.md) lists the 1,918 marked interface texts and
 technical checks; this is not native-speaker review. *System* follows the language chosen in Omarchy.
 
 Tomacco is made for **Omarchy**, with panel and window-manager integration. It
@@ -46,16 +46,18 @@ see [requirements and limits](#the-virtual-ios-device).
 | --- | --- | --- |
 | **Android** | Gradle and Flutter builds, emulator and device control, live view, debugging, UI tests and profiling | [Android guide](docs/android.md) |
 | **Swift on Android** | Build a Swift core with a native Android UI for ARM64 and x86_64 | [Swift on Android](docs/android.md#swift-on-android) |
+| **iOS Simulator (Linux-native)** | Unmodified ARM64 iOS, iPadOS, watchOS, tvOS & visionOS 27.2 simulators via GPL-3.0 `x86sim` (`ios.sim.*`), zero-copy `SIMFB` 60 fps live view, `SIMHID` touch, `SIMAX` accessibility tree, XCTest, and `<50 ms` cgroup v2 freeze/thaw | [iPhone & Simulator guide](docs/iphone.md) |
 | **Virtual iOS device** | Boot iOS 27, run your own arm64 apps and interact with live touch; experimental | [Setup](docs/virtual-ios/setup.md) |
 | **iPhone over USB** | Build with xtool, sign, install and view through WebDriverAgent; physical-device execution not qualified | [iPhone guide](docs/iphone.md) |
 | **Mac over SSH** | Use Xcode builds, XCTest, the Simulator and App Store validation; not qualified | [Mac route](docs/iphone.md#the-mac-route) |
 
-New in **1.6.0**: an iPhone mirrored over AirPlay gets a device window that shows only the
-buttons that work for it, with its notices in that window. Swipes are paced the way iOS reads
-them, Back, the App Switcher, Control Center and Notification Center have keys, and typing
-sends physical keys, so the phone's own keyboard layout makes the characters. The AirPlay
-receiver asks for a PIN, and an MCP agent without its own policy no longer runs code, builds or
-installs. The [release notes](docs/RELEASE_NOTES.md) say what is not yet checked on a real iPhone.
+New in **1.7.0**: **Linux-native Apple simulators (`ios.sim.*`, `sim:<name>`)** powered
+out-of-process by GPL-3.0-or-later [`x86sim`](https://github.com/x86sim/x86sim) with zero macOS
+VM: 10–30 s boots, zero-copy `SIMFB` shared-memory live rendering in Tomacco's native Qt desktop
+(no video encode/decode), direct `simhid.sock` multi-touch/button input, `SIMAX` accessibility
+trees wired into `screen.*` and `runtime.observe`, real ARM64 XCTest, persistent 4 GiB Vulkan
+shader caches, and **zero-CPU Linux cgroup v2 freeze/thaw (`<50 ms` wake)**. See the
+[release notes](docs/RELEASE_NOTES.md).
 
 The 1.5.0 release CLI read fresh images about **3.3× faster than 1.4.1** in 36
 matched warm MCP pairs across three recorded app crops using the English OCR model.
@@ -173,8 +175,8 @@ image: `tomaccoctl` from the signed release package, a JDK, Gradle and the Andro
 iPhone. Building it accepts Google's Android SDK license:
 
 ```sh
-docker build --build-arg ACCEPT_ANDROID_SDK_LICENSE=1 -t tomacco-container:1.6.0 packaging/container
-claude mcp add --transport stdio --scope user tomacco -- docker run -i --rm -v tomacco-data:/data tomacco-container:1.6.0 mcp
+docker build --build-arg ACCEPT_ANDROID_SDK_LICENSE=1 -t tomacco-container:1.7.0 packaging/container
+claude mcp add --transport stdio --scope user tomacco -- docker run -i --rm -v tomacco-data:/data tomacco-container:1.7.0 mcp
 ```
 
 [Container image](docs/container.md) covers the emulator, KVM, USB phones and what was tested.
@@ -235,7 +237,7 @@ Every guest processor is emulated, so performance is far below a physical phone.
 
 ## Status and limits
 
-Tomacco 1.6.0 was developed and tested on one workstation: x86_64 Arch Linux with
+Tomacco 1.7.0 was developed and tested on one workstation: x86_64 Arch Linux with
 Omarchy, Qt 6.12 and Rust 1.100. These local and offline checks do not qualify every
 distribution or physical device.
 The published **1.5.0 x86_64 portable package** passed dependency, CLI, installation

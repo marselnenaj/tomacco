@@ -2,7 +2,7 @@
 
 # `ios` operations
 
-16 operations. Generated from `assets/operations.json`; [all references](index.md).
+33 operations. Generated from `assets/operations.json`; [all references](index.md).
 
 ### ios.sdk_install
 
@@ -222,4 +222,232 @@ List the provisioning profiles installed on a USB-connected iPhone (copied off i
 
 ```sh
 tomaccoctl call ios.signing
+```
+
+### ios.sim.status
+
+iOS simulator readiness. read-only, idempotent.
+
+Report Linux-native Apple simulator readiness (x86sim engine, GPU zero-copy transport, /dev/udmabuf, cgroup v2 freeze support, zram, persistent Vulkan shader cache, installed runtimes, devices, and resource limits).
+
+No arguments.
+
+```sh
+tomaccoctl call ios.sim.status
+```
+
+### ios.sim.install
+
+Install x86sim simulator engine. **destructive, ask first**, idempotent.
+
+Download, verify (ELF64 x86_64 + SHA-256), and install the pinned GPL-3.0-or-later x86sim AppImage into Tomacco's data directory. Returns a durable job.
+
+- `tag` string: Optional release tag (defaults to pinned v0.12.8).
+- `sha256` string: 64-hex SHA-256 checksum (required when overriding tag).
+
+```sh
+tomaccoctl call ios.sim.install
+```
+
+### ios.sim.setup_xcode
+
+Extract Xcode simulator support. **destructive, ask first**, idempotent.
+
+Extract Apple's SimulatorHID, CoreSimulatorBridge, device models, and slim Swift SDK from a local Xcode.xip archive that you obtained yourself. Returns a durable job.
+
+- `xcode_xip` string, required: Absolute path to your local Xcode.xip archive.
+
+```sh
+tomaccoctl call ios.sim.setup_xcode '{"xcode_xip":"<xcode_xip>"}'
+```
+
+### ios.sim.runtimes
+
+List Apple simulator runtimes. read-only, idempotent.
+
+List installed and downloadable Apple 27.x simulator runtimes (iOS/iPadOS, tvOS, watchOS, visionOS).
+
+- `platform` string (one of all, ios, tvos, watchos, visionos; default "all")
+
+```sh
+tomaccoctl call ios.sim.runtimes
+```
+
+### ios.sim.runtime_fetch
+
+Download Apple simulator runtime. **destructive, ask first**, idempotent.
+
+Download and unpack an official Apple simulator runtime build (e.g. 24B8117 for iOS/iPadOS 27.2) with free-disk-space verification. Returns a durable job.
+
+- `build` string, required: Apple runtime build identifier (e.g. 24B8117, 24B91016s, 24S118, 24K150).
+
+```sh
+tomaccoctl call ios.sim.runtime_fetch '{"build":"<build>"}'
+```
+
+### ios.sim.models
+
+List iOS simulator models. read-only, idempotent.
+
+List supported Apple simulator device models (iPhone, foldable iPhone Duo, iPad, Apple Watch, Apple TV, Vision Pro) with resolutions and display scale.
+
+- `platform` string (one of all, ios, ipados, watchos, tvos, visionos; default "all")
+
+```sh
+tomaccoctl call ios.sim.models
+```
+
+### ios.sim.list
+
+List iOS simulators. read-only, idempotent.
+
+List created Linux-native Apple simulators with canonical device IDs (sim:<name>), model, state (booted, frozen, off), GPU, and memory.
+
+No arguments.
+
+```sh
+tomaccoctl call ios.sim.list
+```
+
+### ios.sim.create
+
+Create iOS simulator. **destructive, ask first**.
+
+Create a new Linux-native Apple simulator device for a chosen model and optional runtime build.
+
+- `name` string, required: Short simulator name (e.g. iphone18).
+- `model` string, required: Device model name from ios.sim.models (e.g. 'iPhone 18 Pro').
+- `runtime` string (default ""): Optional runtime build ID.
+- `gpu` string (default "auto"): GPU selector: auto, cpu (lavapipe), or PCI/driver match.
+
+```sh
+tomaccoctl call ios.sim.create '{"name":"<name>","model":"<model>"}'
+```
+
+### ios.sim.delete
+
+Delete iOS simulator. **destructive, ask first**.
+
+Permanently delete a simulator device and its data. Requires confirm matching the device name.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `confirm` string, required: Repeat the simulator name to confirm deletion.
+- `stop` boolean (default false): Stop the simulator first if it is running.
+
+```sh
+tomaccoctl call ios.sim.delete '{"device":"<device>","confirm":"<confirm>"}'
+```
+
+### ios.sim.start
+
+Start iOS simulator. **destructive, ask first**, idempotent.
+
+Boot a Linux-native Apple simulator with persistent 4 GiB Vulkan shader cache tuning, or instantly thaw it in <50 ms if frozen via cgroup v2.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `gpu` string (default "auto"): Optional GPU selector (auto, cpu, or PCI address).
+- `wait_seconds` integer (0 to 180; default 60)
+
+```sh
+tomaccoctl call ios.sim.start '{"device":"<device>"}'
+```
+
+### ios.sim.stop
+
+Stop iOS simulator. **destructive, ask first**, idempotent.
+
+Cleanly stop a running or frozen Linux-native Apple simulator.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+
+```sh
+tomaccoctl call ios.sim.stop '{"device":"<device>"}'
+```
+
+### ios.sim.freeze
+
+Freeze iOS simulator. writes, idempotent.
+
+Freeze a booted simulator to 0% CPU using its dedicated Linux cgroup v2 scope so it can be woken in <50 ms without rebooting.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+
+```sh
+tomaccoctl call ios.sim.freeze '{"device":"<device>"}'
+```
+
+### ios.sim.thaw
+
+Thaw iOS simulator. writes, idempotent.
+
+Instantly wake a cgroup-v2-frozen iOS simulator back to live execution (<50 ms).
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+
+```sh
+tomaccoctl call ios.sim.thaw '{"device":"<device>"}'
+```
+
+### ios.sim.snapshot
+
+Read iOS simulator accessibility tree. read-only, idempotent.
+
+Read the live UIKit/SwiftUI/WebView accessibility tree (SIMAX) with stable element refs (@e1, @e2), rev change signature, front app, and optional OCR.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `compact` boolean (default true)
+- `diff` boolean (default false)
+- `ocr` boolean (default false)
+- `all` boolean (default false)
+
+```sh
+tomaccoctl call ios.sim.snapshot '{"device":"<device>"}'
+```
+
+### ios.sim.install_app
+
+Install app on iOS simulator. **destructive, ask first**, idempotent.
+
+Install an .app, .ipa, or .xcarchive onto a running iOS simulator (skipping unchanged bundles via SHA-256 fingerprint unless force is true), and optionally launch it.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `path` string, required: Absolute path to .app, .ipa, or .xcarchive.
+- `bundle_id` string (default ""): Optional bundle ID to launch right after install.
+- `force` boolean (default false): Reinstall even when the bundle fingerprint is unchanged.
+
+```sh
+tomaccoctl call ios.sim.install_app '{"device":"<device>","path":"<path>"}'
+```
+
+### ios.sim.test
+
+Run XCTest on iOS simulator. **destructive, ask first**.
+
+Build and run ARM64 XCTest / Swift Testing suites directly on a Linux-native iOS simulator. Returns a durable job.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `path` string, required: Absolute path to the Swift/xtool project directory.
+- `filter` string (default ""): Optional test filter.
+
+```sh
+tomaccoctl call ios.sim.test '{"device":"<device>","path":"<path>"}'
+```
+
+### ios.sim.control
+
+Control iOS simulator environment. writes.
+
+Drive simulator features on a booted device: launch/terminate app, open URL, UI appearance/Dynamic Type, status bar override, Face ID/biometric match, shake, orientation, foldable Duo hinge angle, Digital Crown, app logs, or AOT cache status.
+
+- `device` string, required: Simulator name or canonical ID (sim:<name>).
+- `action` string, required (one of launch, terminate, open_url, ui, status_bar, biometric, shake, orientation, fold, crown, logs, aot_status)
+- `bundle_id` string (default "")
+- `url` string (default "")
+- `setting` string (default "")
+- `value` string (default "")
+- `time` string (default "")
+- `battery_level` string (default "")
+
+```sh
+tomaccoctl call ios.sim.control '{"device":"<device>","action":"launch"}'
 ```

@@ -2913,6 +2913,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Decodificador de vídeo indisponível</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>O anel de fotogramas do simulador está indisponível</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5328,6 +5332,74 @@ O SSH usa suas chaves existentes e a identidade de host conhecida.</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>Assumir uma reserva de dispositivo</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Controlar o ambiente do simulador iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Criar simulador iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Eliminar simulador iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Transferir tempo de execução do simulador Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Extrair o suporte do simulador Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Congelar simulador iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Instalar aplicação no simulador iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Instalar o motor de simulação x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Listar tempos de execução do simulador Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Listar modelos do simulador iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Listar simuladores iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Ler árvore de acessibilidade do simulador iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Executar XCTest no simulador iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Iniciar simulador iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Parar simulador iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Descongelar simulador iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Prontidão do simulador iOS</translation>
     </message>
 </context>
 <context>

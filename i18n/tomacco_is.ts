@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Myndbandsafkóðari ekki tiltækur</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Rammahringur hermisins er ekki tiltækur</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH notar fyrirliggjandi lykla þína og þekkt auðkenni hýsils.</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>Yfirtaka frátekningu tækis</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Stjórna umhverfi iOS-hermis</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Búa til iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Eyða iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Sækja keyrsluumhverfi Apple-hermis</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Draga út Xcode-hermistuðning</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Frysta iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Setja upp forrit í iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Setja upp x86sim-hermivél</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Sýna keyrsluumhverfi Apple-hermis</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Sýna gerðir iOS-hermis</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Sýna iOS-herma</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Lesa aðgengistré iOS-hermis</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Keyra XCTest í iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Ræsa iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Stöðva iOS-hermi</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Þíða iOS-hermi</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Viðbúnaður iOS-hermis</translation>
     </message>
 </context>
 <context>

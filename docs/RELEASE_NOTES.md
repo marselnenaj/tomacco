@@ -1,61 +1,47 @@
-# Tomacco 1.6.0
+# Tomacco 1.7.0
 
-Tomacco 1.6.0 makes an iPhone mirrored over AirPlay easier to control from the desktop and
-safer to leave running, and gives MCP agents a safe default. It follows [1.5.0](RELEASE_NOTES_1.5.0.md).
+Tomacco 1.7.0 adds **Linux-native Apple simulators** (`ios.sim.*`, `sim:<name>`) powered
+out-of-process by GPL-3.0-or-later [x86sim](https://github.com/x86sim/x86sim), with zero-copy
+shared-memory live rendering in Tomacco's native Qt desktop, direct HID input, accessibility
+trees and zero-CPU Linux cgroup v2 freeze/thaw. It follows [1.6.0](RELEASE_NOTES_1.6.0.md).
 
 ## Highlights
 
-- The device window shows only the buttons that work for the session, and its own notices.
-- AirPlay swipes, flicks and scrolling are paced the way iOS reads them.
-- Keys for Home, Back, the App Switcher, Control Center and Notification Center; typing uses the phone's own keyboard layout.
-- The AirPlay receiver asks the iPhone for a PIN, new for each session.
-- An MCP agent without its own policy no longer runs code, builds or installs.
+- Linux-native iOS, iPadOS, watchOS, tvOS and visionOS 27.2 simulators on x86_64 Linux with no macOS VM (`ios.sim.*`).
+- Zero-copy `SIMFB` shared-memory frame ring rendering in `NativeView` at 60 fps with zero video encode/decode overhead.
+- Direct `simhid.sock` multi-touch, pinch, edge gesture, hardware button and keyboard input, plus fast Rust RGB24 PNG captures.
+- Zero-CPU Linux cgroup v2 freeze (`ios.sim.freeze`) and sub-50 ms instant wake (`ios.sim.thaw`).
+- `SIMAX` accessibility trees wired into `screen.*` and `runtime.observe`, plus `project.run` and ARM64 XCTest (`ios.sim.test`) on `sim:<name>`.
 
-## iPhone over AirPlay
+## Linux-native Apple simulators
 
-The rail of the device window follows the session's `input_capabilities`: an iPhone over
-AirPlay has no Rotate button, and Back appears where the session has it. Success and error
-notices appear in the device window, where they were only in the main window, hidden while
-the device floats. Home on an iPhone that is not paired over Bluetooth says how to pair
-**Tomacco** and turn on AssistiveTouch.
+Tomacco now exposes 17 typed `ios.sim.*` operations (313 operations in all) and lists simulator
+devices as `sim:<name>` alongside Android emulators and connected phones in `device.list`,
+`capabilities`, `runtime.start` and `project.run`.
 
-A drag that jumps is cut into steps the phone can follow, the finger lifts where the last
-move ended, a release after a rest stops instead of flinging, and the mouse wheel scrolls
-with a short swipe in the middle of the screen. A press near an edge goes down on the edge,
-where iOS starts its edge gestures.
+- **Engine and setup.** `ios.sim.install` fetches and SHA-256-verifies the pinned GPL-3.0-or-later
+  `x86sim` AppImage into Tomacco's data directory (with automatic `APPIMAGE_EXTRACT_AND_RUN=1`
+  fallback when `/dev/fuse` is unavailable). `ios.sim.setup_xcode` extracts `SimulatorHID`,
+  `CoreSimulatorBridge` and the Swift/iOS SDK from your own `Xcode.xip`, and
+  `ios.sim.runtime_fetch` downloads official Apple 27.x simulator runtimes with disk-space guards.
+- **Zero-copy Qt desktop live view.** When `runtime.start` attaches to `sim:<name>`, `NativeView`
+  maps `SIMFB` directly (`codec: "simfb"`), stamps `want_ns` only while a viewer is open so
+  `backboardd` idles cleanly, and copies BGRA frames straight into `QImage::Format_RGB32` with
+  lock-free seqlock verification.
+- **Performance and host tuning.** Every simulator invocation uses a persistent 4 GiB Vulkan
+  shader cache (`MESA_SHADER_CACHE_DIR` and `__GL_SHADER_DISK_CACHE_PATH`), automatic swiftly
+  runtime library resolution for `xtool`, SHA-256 app-bundle fingerprinting to skip redundant
+  reinstalls, and host readiness reporting (`amd-radv-udmabuf-zero-copy`,
+  `nvidia-vulkan-external-memory-host`, `intel-anv-vulkan`, `cpu-lavapipe`, `cgroup v2`, `zram`).
+- **Instant freeze/thaw.** `ios.sim.freeze` freezes a simulator's dedicated `x86sim-*.scope`
+  cgroup v2 to 0% CPU (refusing non-dedicated scopes and symlinks), and `ios.sim.thaw` or
+  `ios.sim.start` wakes it back up in milliseconds.
 
-Back is a swipe in from the left edge, also on the mouse's back button and Ctrl+Shift+B. The
-App Switcher is on Ctrl+Shift+A, Notification Center on Ctrl+Shift+N, Control Center on
-Ctrl+Shift+C and Home on Ctrl+Shift+H; Spotlight is available through `runtime.input`. Typing
-sends physical keys. `runtime.input` takes `scancode`, `t` on touches and `hold` and `rest`
-on swipes.
+## Compatibility and legal notice
 
-These follow the measurements of Jalrux's iphone-control (MIT) and have contract tests; they
-are not yet hardware-qualified on an iPhone.
-
-## Security
-
-- **Safe MCP default.** Without an `agent_policy`, an MCP agent gets `no_destructive` instead
-  of `full`: it reads, looks at screens and uses the devices, but running code, building,
-  installing and changing settings need a policy you choose.
-  `{"agent_policy":{"mcp":"full"}}` restores the old behaviour. `tomaccoctl call` keeps `full`.
-- **Code that runs is destructive.** 45 operations that run code on this computer or the Mac,
-  install software or apps, change settings or upload a release are now marked
-  `destructiveHint`, so MCP clients that ask before destructive tools ask for them. A
-  `workflow.run` step with one needs `confirm`.
-- **AirPlay PIN.** The receiver asks the iPhone for a four-digit PIN, new for each session and
-  shown in the desktop. `runtime.list` and `runtime.state` leave it out.
-- **Bluetooth pairing window.** The Bluetooth pointer and keyboard accept a new pairing for two
-  minutes after the start and after a mirror starts, and are not discoverable outside them.
-- **Own loopback listeners.** The AirPlay video input and the virtual iPhone's lldb bridge
-  accept connections from your user only.
-
-## Upgrading
-
-An MCP agent that builds, installs or runs projects through Tomacco needs a policy that
-allows it, set by you from a terminal; over MCP that call is refused, so an agent cannot
-loosen its own policy. `tomaccoctl call settings.configure '{"agent_policy":{"mcp":"full"}}'`
-restores the old behaviour, and [agent workflows](agents.md) describe the narrower policies.
-The iPhone asks for the receiver's PIN when it starts mirroring.
+Tomacco ships no Apple binaries, simulator runtimes or `x86sim` binaries. `x86sim` is invoked
+strictly out-of-process under GPL-3.0-or-later; users supply their own `Xcode.xip` and obtain
+Apple runtimes under applicable terms. All 50 translated desktop catalogs plus English cover
+all 1,918 interface strings.
 
 The [changelog](../CHANGELOG.md) lists every change.

@@ -4,6 +4,36 @@ Notable changes per release. The [release notes](docs/RELEASE_NOTES.md) summaris
 release. Versions follow [semantic versioning](https://semver.org) for the `tomaccoctl`
 operations and their JSON results.
 
+## 1.7.0 — 2026-12-11
+
+### Added
+- **Linux-native Apple simulators (`ios.sim.*`).** 17 typed operations (`ios.sim.status`,
+  `ios.sim.install`, `ios.sim.setup_xcode`, `ios.sim.runtimes`, `ios.sim.runtime_fetch`,
+  `ios.sim.models`, `ios.sim.list`, `ios.sim.create`, `ios.sim.delete`, `ios.sim.start`,
+  `ios.sim.stop`, `ios.sim.freeze`, `ios.sim.thaw`, `ios.sim.snapshot`, `ios.sim.install_app`,
+  `ios.sim.test`, `ios.sim.control`) backed out-of-process by GPL-3.0-or-later `x86sim` (pinned
+  `v0.12.8`, ELF64 + SHA-256 verified), bringing Tomacco to 313 typed operations.
+- **Zero-copy `SIMFB` desktop live view and `simhid.sock` input.** `runtime.start` on
+  `sim:<name>` exposes `codec: "simfb"` and the `SIMFB` shared-memory ring directly to
+  `NativeView`, rendering 60 fps BGRA frames straight into `QImage::Format_RGB32` with seqlock
+  checks and `want_ns` keep-alive pacing (zero video encode/decode), while touches, multi-touch
+  pinches, edge gestures, hardware buttons and keys write directly over `simhid.sock`.
+- **Fast Rust RGB24 PNG capture and `SIMAX` accessibility bridge.** `runtime.capture` and
+  `runtime.observe` encode full-resolution Retina PNGs directly from the mmap'd `SIMFB` ring via
+  `visual::encode_fast_bgra`; `screen_tree::simax_to_uiautomator` converts `SIMAX` snapshots into
+  Tomacco's UIAutomator XML so `screen.marks`, `screen.tap`, `screen.tree`, `screen.wait` and
+  `screen.export` work uniformly on iOS simulators.
+- **Zero-CPU Linux `cgroup v2` freeze and sub-50 ms thaw.** `ios.sim.freeze` validates a
+  dedicated `x86sim-*.scope` cgroup with zero-symlink traversal and freezes it to 0% CPU;
+  `ios.sim.thaw` and `ios.sim.start` resume it immediately without rebooting.
+- **Performance tuning and unified routing.** Persistent 4 GiB Mesa/NVIDIA Vulkan shader caches,
+  automatic `APPIMAGE_EXTRACT_AND_RUN=1` FUSE fallback, automatic `swiftly` `libswiftCore.so`
+  discovery for `xtool`, SHA-256 app-bundle fingerprinting to skip unchanged reinstalls,
+  `device.list` / `capabilities` / `doctor` / `project.run` integration for `sim:<name>`, and
+  complete translations of all 1,918 desktop strings across all 50 languages.
+
+`tomaccoctl` now has one typed API of 313 operations.
+
 ## 1.6.0 — 2026-11-28
 
 ### Security

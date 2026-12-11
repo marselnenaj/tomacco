@@ -9,7 +9,7 @@
  },
  "counts": {
   "local": 192,
-  "remote": 64,
+  "remote": 81,
   "conditional": 40,
   "unavailable": 0
  },
@@ -3496,6 +3496,210 @@
    ],
    "evidence": "Demo Studio renders offscreen with Qt and encodes H.264 (MVP: one clip, silent MP4). No hardware encoder is assumed; the app shows the slower software path and the host option.",
    "next_test": "demo.export of a 5 s clip on the device; record wall time and thermal state.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.status",
+   "title": "iOS simulator readiness",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.install",
+   "title": "Install x86sim simulator engine",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.setup_xcode",
+   "title": "Extract Xcode simulator support",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.runtimes",
+   "title": "List Apple simulator runtimes",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.runtime_fetch",
+   "title": "Download Apple simulator runtime",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.models",
+   "title": "List iOS simulator models",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.list",
+   "title": "List iOS simulators",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.create",
+   "title": "Create iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.delete",
+   "title": "Delete iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.start",
+   "title": "Start iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.stop",
+   "title": "Stop iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.freeze",
+   "title": "Freeze iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.thaw",
+   "title": "Thaw iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.snapshot",
+   "title": "Read iOS simulator accessibility tree",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.install_app",
+   "title": "Install app on iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.test",
+   "title": "Run XCTest on iOS simulator",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
+   "verified_on_pixel": false
+  },
+  {
+   "operation": "ios.sim.control",
+   "title": "Control iOS simulator environment",
+   "phone": "remote",
+   "requires": [
+    "x86_64 Linux host with Vulkan",
+    "x86sim and the person's own Xcode.xip"
+   ],
+   "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+   "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run.",
    "verified_on_pixel": false
   }
  ],

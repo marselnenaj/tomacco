@@ -40,7 +40,7 @@ GROUPS = [
                             "virtual-ios/troubleshooting", "virtual-ios/how-it-works"]),
     ("Reference", ["reference/README", "reference/errors"]),
     ("Help", ["troubleshooting", "faq"]),
-    ("Project", ["architecture", "building", "research-engines", "mobile-parity", "agent-platform-ui-contract", "design/README", "legal", "privacy", "RELEASE_NOTES", "RELEASE_NOTES_1.5.0", "RELEASE_NOTES_1.4.1"]),
+    ("Project", ["architecture", "building", "research-engines", "mobile-parity", "agent-platform-ui-contract", "design/README", "legal", "privacy", "RELEASE_NOTES", "RELEASE_NOTES_1.6.0", "RELEASE_NOTES_1.5.0", "RELEASE_NOTES_1.4.1"]),
 ]
 SHORT_TITLES = {
     "README": "Overview",
@@ -57,6 +57,7 @@ SHORT_TITLES = {
     "tutorial-android": "First Android app",
     "tutorial-virtual-iphone": "First SwiftUI app",
     "RELEASE_NOTES": "Release notes",
+    "RELEASE_NOTES_1.6.0": "Historical 1.6.0 release notes",
     "RELEASE_NOTES_1.5.0": "Historical 1.5.0 release notes",
     "RELEASE_NOTES_1.4.1": "Historical 1.4.1 release notes",
     "agent-clients": "Agent clients",

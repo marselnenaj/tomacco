@@ -41,6 +41,7 @@ mod host;
 mod install;
 mod instrumentation;
 mod ios_emulator;
+mod ios_sim;
 mod ios_startup;
 mod iphone_automation;
 mod iphone_device;
@@ -610,6 +611,15 @@ fn run(args: &[String], options: &Options) -> Result<i32> {
                 return Err(Error::new("invalid_request", "Missing virtual run request"));
             };
             return virtual_run::worker(stage, request);
+        }
+        Some("_ios_sim_install") => {
+            let Some(request) = args.get(1) else {
+                return Err(Error::new(
+                    "invalid_request",
+                    "Missing x86sim install request",
+                ));
+            };
+            return ios_sim::install_worker(request);
         }
         Some("_automation") => {
             automation::worker(

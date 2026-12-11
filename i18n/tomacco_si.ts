@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>වීඩියෝ විකේතකය නොමැත</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>සිමියුලේටර් රාමු වළල්ල නොමැත</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH ඔබේ පවතින යතුරු සහ දන්නා සත්�
     <message>
         <source>Take over a device reservation</source>
         <translation>උපාංග වෙන්කිරීම භාර ගන්න</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS සිමියුලේටර් පරිසරය පාලනය කරන්න</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS සිමියුලේටරයක් සාදන්න</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS සිමියුලේටරය මකන්න</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple සිමියුලේටර් ධාවන කාලය බාගන්න</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode සිමියුලේටර් සහාය උපුටා ගන්න</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS සිමියුලේටරය අත්හිටුවන්න</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS සිමියුලේටරයේ යෙදුම ස්ථාපනය කරන්න</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim සිමියුලේටර් එන්ජිම ස්ථාපනය කරන්න</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple සිමියුලේටර් ධාවන කාල ලැයිස්තුගත කරන්න</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS සිමියුලේටර් ආකෘති ලැයිස්තුගත කරන්න</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS සිමියුලේටර් ලැයිස්තුගත කරන්න</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS සිමියුලේටර් ප්‍රවේශ්‍යතා ව්‍යුහය කියවන්න</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS සිමියුලේටරයේ XCTest ධාවනය කරන්න</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS සිමියුලේටරය අරඹන්න</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS සිමියුලේටරය නවත්වන්න</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS සිමියුලේටරය නැවත අරඹන්න</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS සිමියුලේටර් සූදානම</translation>
     </message>
 </context>
 <context>
