@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>비디오 디코더를 사용할 수 없음</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>시뮬레이터 프레임 링을 사용할 수 없습니다</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ SSH는 기존 키와 알려진 호스트 ID를 사용합니다.</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>기기 예약 넘겨받기</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS 시뮬레이터 환경 제어</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS 시뮬레이터 만들기</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS 시뮬레이터 삭제</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple 시뮬레이터 런타임 다운로드</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode 시뮬레이터 지원 추출</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS 시뮬레이터 동결</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS 시뮬레이터에 앱 설치</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim 시뮬레이터 엔진 설치</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple 시뮬레이터 런타임 목록</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS 시뮬레이터 모델 목록</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS 시뮬레이터 목록</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS 시뮬레이터 접근성 트리 읽기</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS 시뮬레이터에서 XCTest 실행</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS 시뮬레이터 시작</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS 시뮬레이터 중지</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS 시뮬레이터 동결 해제</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS 시뮬레이터 준비 상태</translation>
     </message>
 </context>
 <context>

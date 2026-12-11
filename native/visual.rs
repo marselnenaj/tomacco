@@ -241,6 +241,43 @@ pub fn encode(image: &Image) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Fast RGB24 PNG encoder directly from a BGRA framebuffer (`SIMFB` ring).
+/// Uses zlib fast compression and omits the constant opaque alpha channel
+/// for ~4-6x faster screenshots than default RGBA encoding.
+pub fn encode_fast_bgra(width: u32, height: u32, stride: usize, bgra: &[u8]) -> Result<Vec<u8>> {
+    let w = width as usize;
+    let h = height as usize;
+    if w == 0 || h == 0 || stride < w * 4 || bgra.len() < stride * h {
+        return Err(Error::new(
+            "invalid_image",
+            "BGRA framebuffer dimensions or stride are invalid",
+        ));
+    }
+    let row_bytes = w * 3;
+    let mut encoder = ZlibEncoder::new(Vec::with_capacity(row_bytes * h / 4), Compression::fast());
+    let mut line = vec![0u8; row_bytes + 1];
+    line[0] = 0; // Filter 0 (None): fastest deflate throughput on live frames
+    for y in 0..h {
+        let src = &bgra[y * stride..y * stride + w * 4];
+        let dst = &mut line[1..];
+        for (px, out_px) in src.chunks_exact(4).zip(dst.chunks_exact_mut(3)) {
+            out_px[0] = px[2]; // R
+            out_px[1] = px[1]; // G
+            out_px[2] = px[0]; // B
+        }
+        encoder.write_all(&line)?;
+    }
+    let mut header = Vec::with_capacity(13);
+    header.extend_from_slice(&width.to_be_bytes());
+    header.extend_from_slice(&height.to_be_bytes());
+    header.extend_from_slice(&[8, 2, 0, 0, 0]); // 8-bit RGB (color type 2)
+    let mut out = SIGNATURE.to_vec();
+    chunk(&mut out, b"IHDR", &header);
+    chunk(&mut out, b"IDAT", &encoder.finish()?);
+    chunk(&mut out, b"IEND", &[]);
+    Ok(out)
+}
+
 /// A rectangle in pixels, clipped to the image.
 #[derive(Debug, Clone, Copy)]
 struct Region {

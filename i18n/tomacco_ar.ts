@@ -2937,6 +2937,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>مفكّك ترميز الفيديو غير متاح</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>حلقة إطارات المحاكي غير متاحة</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5368,6 +5372,74 @@ SSH uses your existing keys and the known host identity.</source>
     <message>
         <source>Take over a device reservation</source>
         <translation>الاستيلاء على حجز الجهاز</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>التحكم في بيئة محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>إنشاء محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>حذف محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>تنزيل بيئة تشغيل محاكي Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>استخراج دعم محاكي Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>تجميد محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>تثبيت تطبيق على محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>تثبيت محرك المحاكي x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>عرض بيئات تشغيل محاكي Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>عرض طرازات محاكي iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>عرض محاكيات iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>قراءة شجرة إمكانية الوصول لمحاكي iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>تشغيل XCTest على محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>تشغيل محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>إيقاف محاكي iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>استئناف محاكي iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>جاهزية محاكي iOS</translation>
     </message>
 </context>
 <context>

@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Videodekooder pole saadaval</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Simulaatori kaadrirõngas pole saadaval</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH kasutab sinu olemasolevaid võtmeid ja teadaolevat hosti identiteeti.</trans
     <message>
         <source>Take over a device reservation</source>
         <translation>Võta seadme broneering üle</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Juhi iOS-i simulaatori keskkonda</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Loo iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Kustuta iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Laadi alla Apple&apos;i simulaatori käitusaeg</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Eralda Xcode&apos;i simulaatori tugi</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Külmuta iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Paigalda rakendus iOS-i simulaatorisse</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Paigalda x86sim simulaatorimootor</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Loetle Apple&apos;i simulaatori käitusajad</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Loetle iOS-i simulaatori mudelid</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Loetle iOS-i simulaatorid</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Loe iOS-i simulaatori ligipääsetavuspuud</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Käivita XCTest iOS-i simulaatoris</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Käivita iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Peata iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Sulata iOS-i simulaator</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS-i simulaatori valmisolek</translation>
     </message>
 </context>
 <context>

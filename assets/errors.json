@@ -235,6 +235,10 @@
     "cause": "The request was refused; the message says why.",
     "remedy": "Update the bundle identifier in this project's xtool configuration manually."
   },
+  "confirmation_required": {
+    "cause": "A destructive operation requires explicit confirmation matching the target name.",
+    "remedy": "Repeat the call with confirm set to the exact target name."
+  },
   "conflicting_display_profile": {
     "cause": "This device model has its own display; omit display_profile.",
     "remedy": "Read the message; ios.virtual.status and the job's log show the device's state, and docs/virtual-ios/troubleshooting.md lists known causes."
@@ -783,6 +787,10 @@
     "cause": "host_cpu_policy must be scheduler or performance.",
     "remedy": "Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments."
   },
+  "invalid_image": {
+    "cause": "Framebuffer dimensions, stride, or pixel data are invalid.",
+    "remedy": "Verify the device is booted and producing frames, then retry the capture."
+  },
   "invalid_input": {
     "cause": "Unknown Flutter command.",
     "remedy": "Correct the value the message names; tomaccoctl schema OPERATION lists accepted arguments."
@@ -1094,6 +1102,50 @@
   "ios_setup_partial": {
     "cause": "The virtual iOS device or its research engine refused the request or stopped answering.",
     "remedy": "Move the half-finished output aside (nothing is deleted for you), then run the stage again."
+  },
+  "ios_sim_disk_full": {
+    "cause": "There is not enough free disk space to download and unpack the Apple simulator runtime.",
+    "remedy": "Free at least 12 GiB on the filesystem holding the simulator data directory and try again."
+  },
+  "ios_sim_failed": {
+    "cause": "The x86sim simulator engine returned an error or invalid output.",
+    "remedy": "Inspect the error details and run ios.sim.status to check host readiness, runtimes, and Xcode simulator parts."
+  },
+  "ios_sim_freeze_failed": {
+    "cause": "Writing or settling the simulator cgroup v2 freeze state failed.",
+    "remedy": "Check that the simulator is still running with ios.sim.list and retry."
+  },
+  "ios_sim_freeze_unsupported": {
+    "cause": "The simulator is not running inside a dedicated Linux cgroup v2 x86sim scope.",
+    "remedy": "Run under a systemd user manager with cgroup v2 enabled so each simulator gets its own x86sim-*.scope."
+  },
+  "ios_sim_hid_unavailable": {
+    "cause": "The simulator HID socket (simhid.sock) is unavailable.",
+    "remedy": "Extract Apple SimulatorHID from your own Xcode.xip with ios.sim.setup_xcode and restart the simulator."
+  },
+  "ios_sim_install_invalid": {
+    "cause": "The downloaded x86sim AppImage failed ELF64 x86_64 or SHA-256 verification.",
+    "remedy": "Retry ios.sim.install or verify the release tag and SHA-256 digest."
+  },
+  "ios_sim_missing": {
+    "cause": "The x86sim engine is not installed.",
+    "remedy": "Install the pinned GPL-3.0-or-later x86sim AppImage with ios.sim.install or set TOMACCO_X86SIM."
+  },
+  "ios_sim_not_found": {
+    "cause": "No iOS simulator with that name exists.",
+    "remedy": "List simulators with ios.sim.list or create one with ios.sim.create."
+  },
+  "ios_sim_not_frozen": {
+    "cause": "No active frozen cgroup v2 scope exists for this simulator.",
+    "remedy": "Check ios.sim.list; boot the simulator with ios.sim.start if it is off."
+  },
+  "ios_sim_not_running": {
+    "cause": "The iOS simulator is not currently booted.",
+    "remedy": "Boot the simulator with ios.sim.start and wait until it is ready."
+  },
+  "ios_sim_unsupported_host": {
+    "cause": "x86sim requires an x86_64 Linux host.",
+    "remedy": "Use a physical iPhone over USB or a remote Mac host on this architecture."
   },
   "ios_touch_has_no_hover": {
     "cause": "The virtual iOS device or its research engine refused the request or stopped answering.",

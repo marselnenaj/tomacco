@@ -10,8 +10,14 @@
 #include <QKeyEvent>
 #include <QtEndian>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <ctime>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libswscale/swscale.h>
@@ -24,13 +30,25 @@ class VideoDecoder final : public QObject {
 public:
     QImage takeFrame() {QMutexLocker lock(&mutex);notified=false;return latest;}
     void stop() {
+        if(simfbTimer){simfbTimer->stop();simfbTimer->deleteLater();simfbTimer=nullptr;}
+        unmapSimfb();
         if(socket){socket->disconnect(this);socket->abort();socket->deleteLater();socket=nullptr;}
         avcodec_free_context(&codec);av_parser_close(parser);parser=nullptr;
         av_frame_free(&frame);av_frame_free(&pendingFrame);av_packet_free(&packet);sws_freeContext(scaler);scaler=nullptr;
         buffer.clear();prefix.clear();for(auto &image:pool)image={};QMutexLocker lock(&mutex);latest={};notified=false;
     }
-    void start(const QString &path,quint64 generation,const QString &format,bool completeFrames) {
-        stop();epoch=generation;if(path.isEmpty())return;
+    void start(const QString &path,quint64 generation,const QString &format,bool completeFrames,const QString &simfbRingPath={}) {
+        stop();epoch=generation;
+        if(format=="simfb" && !simfbRingPath.isEmpty()) {
+            simfbPath=simfbRingPath;simfbLastSeq=0;simfbStampClock.invalidate();simfbStatClock.invalidate();
+            if(!mapSimfb()){fail(QCoreApplication::translate("NativeView","Simulator frame ring is unavailable"));return;}
+            simfbTimer=new QTimer(this);simfbTimer->setInterval(8);
+            connect(simfbTimer,&QTimer::timeout,this,[this]{pollSimfb();});
+            simfbTimer->start();
+            pollSimfb();
+            return;
+        }
+        if(path.isEmpty())return;
         jpeg=format=="mjpeg";framed=completeFrames;
         auto id=jpeg?AV_CODEC_ID_MJPEG:AV_CODEC_ID_H264;
         codec=avcodec_alloc_context3(avcodec_find_decoder(id));
@@ -123,7 +141,102 @@ private:
             bool notify=false;{QMutexLocker lock(&mutex);latest=image;if(!notified){notified=true;notify=true;}}
             if(notify)emit ready(epoch);
     }
+    void unmapSimfb() {
+        if(simfbPtr && simfbLen){munmap(simfbPtr,simfbLen);}
+        simfbPtr=nullptr;simfbLen=0;simfbWritable=false;simfbDev=0;simfbIno=0;
+    }
+    bool mapSimfb() {
+        const auto encoded=simfbPath.toLocal8Bit();
+        struct stat st{};
+        if(::stat(encoded.constData(),&st)!=0 || st.st_size<4096){unmapSimfb();return false;}
+        if(simfbPtr && simfbDev==st.st_dev && simfbIno==st.st_ino && simfbLen==size_t(st.st_size))return true;
+        unmapSimfb();
+        bool writable=true;
+        int fd=::open(encoded.constData(),O_RDWR|O_CLOEXEC);
+        if(fd<0){writable=false;fd=::open(encoded.constData(),O_RDONLY|O_CLOEXEC);}
+        if(fd<0)return false;
+        void *p=::mmap(nullptr,size_t(st.st_size),writable?(PROT_READ|PROT_WRITE):PROT_READ,MAP_SHARED,fd,0);
+        ::close(fd);
+        if(p==MAP_FAILED)return false;
+        simfbPtr=static_cast<uint8_t *>(p);simfbLen=size_t(st.st_size);simfbWritable=writable;
+        simfbDev=st.st_dev;simfbIno=st.st_ino;
+        return true;
+    }
+    void stampSimfbWant() {
+        if(!simfbPtr || !simfbWritable || simfbLen<64)return;
+        if(simfbStampClock.isValid() && simfbStampClock.elapsed()<500)return;
+        struct timespec ts{};
+        if(::clock_gettime(CLOCK_REALTIME,&ts)!=0)return;
+        const uint64_t target=uint64_t(ts.tv_sec)*1000000000ULL+uint64_t(ts.tv_nsec)+3000000000ULL;
+        const uint64_t le=qToLittleEndian(target);
+        std::memcpy(simfbPtr+48,&le,sizeof(le));
+        std::atomic_thread_fence(std::memory_order_release);
+        simfbStampClock.restart();
+    }
+    void pollSimfb() {
+        if(!simfbStatClock.isValid() || simfbStatClock.elapsed()>=1000){simfbStatClock.restart();if(!mapSimfb())return;}
+        if(!simfbPtr || simfbLen<4096)return;
+        stampSimfbWant();
+        static constexpr uint32_t Magic=0x52424653u; // 'SFBR' little-endian
+        uint32_t magic=0;std::memcpy(&magic,simfbPtr,4);
+        if(qFromLittleEndian(magic)!=Magic)return;
+        uint64_t seq=0;std::memcpy(&seq,simfbPtr+32,8);seq=qFromLittleEndian(seq);
+        if(!seq || seq==simfbLastSeq)return;
+        uint32_t nslots=0,slotBytes=0;
+        std::memcpy(&nslots,simfbPtr+8,4);nslots=qFromLittleEndian(nslots);
+        std::memcpy(&slotBytes,simfbPtr+12,4);slotBytes=qFromLittleEndian(slotBytes);
+        if(!nslots || nslots>64 || !slotBytes)return;
+        for(int attempt=0;attempt<3;++attempt) {
+            std::atomic_thread_fence(std::memory_order_acquire);
+            uint32_t latestIdx=0;std::memcpy(&latestIdx,simfbPtr+40,4);latestIdx=qFromLittleEndian(latestIdx);
+            if(latestIdx>=nslots)return;
+            const size_t sh=64+size_t(latestIdx)*32;
+            uint64_t seq1=0;uint32_t w=0,h=0,stride=0;
+            std::memcpy(&seq1,simfbPtr+sh,8);seq1=qFromLittleEndian(seq1);
+            if(!seq1)return;
+            std::memcpy(&w,simfbPtr+sh+16,4);w=qFromLittleEndian(w);
+            std::memcpy(&h,simfbPtr+sh+20,4);h=qFromLittleEndian(h);
+            std::memcpy(&stride,simfbPtr+sh+24,4);stride=qFromLittleEndian(stride);
+            if(!w || !h || w>16384 || h>16384 || stride<w*4 || qint64(w)*h>40000000)return;
+            const size_t dataOff=4096+size_t(latestIdx)*size_t(slotBytes);
+            const size_t needed=size_t(stride)*size_t(h);
+            if(needed>slotBytes || dataOff+needed>simfbLen)return;
+            QImage *slot=nullptr;
+            for(auto &candidate:pool)if(candidate.isNull() || candidate.isDetached()){slot=&candidate;break;}
+            if(!slot)return;
+            if(slot->size()!=QSize(int(w),int(h)) || slot->format()!=QImage::Format_RGB32) {
+                *slot=QImage(int(w),int(h),QImage::Format_RGB32);
+                if(slot->isNull())return;
+            }
+            const uint8_t *src=simfbPtr+dataOff;
+            const size_t dstStride=size_t(slot->bytesPerLine());
+            const size_t rowCopy=size_t(w)*4;
+            if(dstStride==size_t(stride)) {
+                std::memcpy(slot->bits(),src,needed);
+            } else {
+                for(uint32_t y=0;y<h;++y)
+                    std::memcpy(slot->scanLine(int(y)),src+size_t(y)*size_t(stride),rowCopy);
+            }
+            std::atomic_thread_fence(std::memory_order_acquire);
+            uint64_t seq2=0;std::memcpy(&seq2,simfbPtr+sh,8);seq2=qFromLittleEndian(seq2);
+            if(seq1==seq2) {
+                simfbLastSeq=seq1;
+                bool notify=false;{QMutexLocker lock(&mutex);latest=*slot;if(!notified){notified=true;notify=true;}}
+                if(notify)emit ready(epoch);
+                return;
+            }
+        }
+    }
     QLocalSocket *socket=nullptr;
+    QTimer *simfbTimer=nullptr;
+    QString simfbPath;
+    uint8_t *simfbPtr=nullptr;
+    size_t simfbLen=0;
+    bool simfbWritable=false;
+    dev_t simfbDev=0;
+    ino_t simfbIno=0;
+    uint64_t simfbLastSeq=0;
+    QElapsedTimer simfbStampClock,simfbStatClock;
     QByteArray buffer;
     AVCodecContext *codec=nullptr;
     AVCodecParserContext *parser=nullptr;
@@ -225,22 +338,24 @@ void NativeView::setSession(const QVariantMap &session) {
     // Audio/status counters change independently of the display transport.
     // Keep the decoder, input queue and last frame alive for the same stream.
     bool sameStream=!session.value("session").toString().isEmpty();
-    for(const auto *key:{"session","platform","status","video_socket","control_socket","codec","packetization","transport"})
+    for(const auto *key:{"session","platform","status","video_socket","control_socket","codec","packetization","transport","simfb_ring"})
         sameStream=sameStream && m_session.value(key)==session.value(key);
     if(sameStream){m_session=session;updatePointerCursor();emit sessionChanged();return;}
     m_wheelFrame.stop();m_wheelEnd.stop();m_wheelActive=false;m_wheelDelta={};
     m_session=session;m_inputs.clear();m_inputTimeout.stop();{QSignalBlocker block(m_control);m_control.abort();}m_pressed=false;m_hasTouch=false;
     m_image={};m_frames=0;m_previousFrames=0;m_fps=0;m_dirty=true;m_error.clear();
-    auto socket=session.value("video_socket").toString();m_state=socket.isEmpty()?"disconnected":"connecting";
+    auto socket=session.value("video_socket").toString();
+    auto simfbRing=session.value("simfb_ring").toString();
+    auto format=session.value("codec").toString();
+    m_state=(socket.isEmpty() && !(format=="simfb" && !simfbRing.isEmpty()))?"disconnected":"connecting";
     // A Bluetooth pointer follows the mouse without a button pressed too.
     setAcceptHoverEvents(pointerFollowsHover());
     m_wheelEnd.setInterval(pointerFollowsHover()?WheelRestMs:WheelEndMs);
     m_edgeShift={};m_altGr=false;
     updatePointerCursor();
     const auto generation=++m_generation;
-    auto format=session.value("codec").toString();
     bool framed=session.value("packetization")=="access-unit" || session.value("transport").toString().startsWith("adb/scrcpy");
-    QMetaObject::invokeMethod(m_decoder,[this,socket,generation,format,framed]{m_decoder->start(socket,generation,format,framed);},Qt::QueuedConnection);
+    QMetaObject::invokeMethod(m_decoder,[this,socket,generation,format,framed,simfbRing]{m_decoder->start(socket,generation,format,framed,simfbRing);},Qt::QueuedConnection);
     emit sessionChanged();emit stateChanged();emit frameChanged();emit sourceSizeChanged();emit contentRectChanged();update();
 }
 QRectF NativeView::contentRect() const {

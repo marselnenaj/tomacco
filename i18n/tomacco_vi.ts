@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Không có bộ giải mã video</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Vòng đệm khung hình của trình mô phỏng không khả dụng</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ SSH dùng khóa hiện có của bạn và danh tính máy chủ đã biết.</t
     <message>
         <source>Take over a device reservation</source>
         <translation>Tiếp quản đặt trước thiết bị</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Điều khiển môi trường trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Tạo trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Xóa trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Tải xuống môi trường chạy trình mô phỏng Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Trích xuất hỗ trợ trình mô phỏng từ Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Đóng băng trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Cài đặt ứng dụng trên trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Cài đặt công cụ mô phỏng x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Liệt kê môi trường chạy trình mô phỏng Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Liệt kê mẫu trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Liệt kê trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Đọc cây trợ năng của trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Chạy XCTest trên trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Khởi động trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Dừng trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Đánh thức trình mô phỏng iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Mức độ sẵn sàng của trình mô phỏng iOS</translation>
     </message>
 </context>
 <context>

@@ -2,13 +2,13 @@
 
 # Operation reference
 
-Every `tomaccoctl` operation, 296 in all, generated from `assets/operations.json`, the schema `tomaccoctl schema` prints and the MCP server offers as tools. Over MCP the operation name is the tool name.
+Every `tomaccoctl` operation, 313 in all, generated from `assets/operations.json`, the schema `tomaccoctl schema` prints and the MCP server offers as tools. Over MCP the operation name is the tool name.
 
 Each entry gives the arguments with their types, limits and defaults, what the operation changes (from its MCP annotations) and an example call made from the schema, the same one `tomaccoctl help OPERATION` prints. Values in angle brackets are placeholders. The [agent guide](../agents.md) explains jobs, errors and the workflows that combine these.
 
 The annotations are the hints MCP clients see. **Read-only** changes nothing. **Writes** changes state but is not marked as deleting data. **Destructive** may delete or overwrite data: ask the user first. **Idempotent** means repeating the call with the same arguments has no further effect. **Open world** means it reaches beyond Tomacco's own state: devices, tools, files or the network.
 
-[Error codes](errors.md) lists all 548 error codes with what each means and what to do.
+[Error codes](errors.md) lists all 561 error codes with what each means and what to do.
 
 ## [general](general.md)
 
@@ -262,6 +262,23 @@ The annotations are the hints MCP clients see. **Read-only** changes nothing. **
 | [`ios.virtual.syslog`](ios.md#iosvirtualsyslog) | Log of virtual iOS device | read-only |
 | [`ios.virtual.screenshot`](ios.md#iosvirtualscreenshot) | Screenshot of virtual iOS device | writes |
 | [`ios.virtual.record`](ios.md#iosvirtualrecord) | Record virtual iOS device screen | writes |
+| [`ios.sim.status`](ios.md#iossimstatus) | iOS simulator readiness | read-only |
+| [`ios.sim.install`](ios.md#iossiminstall) | Install x86sim simulator engine | **destructive** |
+| [`ios.sim.setup_xcode`](ios.md#iossimsetup_xcode) | Extract Xcode simulator support | **destructive** |
+| [`ios.sim.runtimes`](ios.md#iossimruntimes) | List Apple simulator runtimes | read-only |
+| [`ios.sim.runtime_fetch`](ios.md#iossimruntime_fetch) | Download Apple simulator runtime | **destructive** |
+| [`ios.sim.models`](ios.md#iossimmodels) | List iOS simulator models | read-only |
+| [`ios.sim.list`](ios.md#iossimlist) | List iOS simulators | read-only |
+| [`ios.sim.create`](ios.md#iossimcreate) | Create iOS simulator | **destructive** |
+| [`ios.sim.delete`](ios.md#iossimdelete) | Delete iOS simulator | **destructive** |
+| [`ios.sim.start`](ios.md#iossimstart) | Start iOS simulator | **destructive** |
+| [`ios.sim.stop`](ios.md#iossimstop) | Stop iOS simulator | **destructive** |
+| [`ios.sim.freeze`](ios.md#iossimfreeze) | Freeze iOS simulator | writes |
+| [`ios.sim.thaw`](ios.md#iossimthaw) | Thaw iOS simulator | writes |
+| [`ios.sim.snapshot`](ios.md#iossimsnapshot) | Read iOS simulator accessibility tree | read-only |
+| [`ios.sim.install_app`](ios.md#iossiminstall_app) | Install app on iOS simulator | **destructive** |
+| [`ios.sim.test`](ios.md#iossimtest) | Run XCTest on iOS simulator | **destructive** |
+| [`ios.sim.control`](ios.md#iossimcontrol) | Control iOS simulator environment | writes |
 
 ## [job](job.md)
 

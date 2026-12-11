@@ -2905,6 +2905,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Videoavkodaren är inte tillgänglig</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Simulatorns bildring är inte tillgänglig</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5320,6 +5324,74 @@ SSH använder dina befintliga nycklar och den kända värdidentiteten.</translat
     <message>
         <source>Take over a device reservation</source>
         <translation>Ta över en enhetsreservation</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Styr miljö för iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Skapa iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Ta bort iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Hämta Apple-simulatorkörtid</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Extrahera Xcode-simulatorstöd</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Frys iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Installera app på iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Installera x86sim-simulatormotorn</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Lista Apple-simulatorkörtider</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Lista iOS-simulatormodeller</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Lista iOS-simulatorer</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Läs tillgänglighetsträd för iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Kör XCTest på iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Starta iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Stoppa iOS-simulator</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Tina iOS-simulator</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Beredskap för iOS-simulator</translation>
     </message>
 </context>
 <context>

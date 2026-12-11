@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Penyahkod video tidak tersedia</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Gelang bingkai simulator tidak tersedia</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ SSH menggunakan kunci sedia ada anda dan identiti hos yang dikenali.</translatio
     <message>
         <source>Take over a device reservation</source>
         <translation>Ambil alih tempahan peranti</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Kawal persekitaran simulator iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Cipta simulator iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Padam simulator iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Muat turun masa jalan simulator Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Ekstrak sokongan simulator Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Bekukan simulator iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Pasang aplikasi pada simulator iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Pasang enjin simulator x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Senaraikan masa jalan simulator Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Senaraikan model simulator iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Senaraikan simulator iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Baca pepohon kebolehcapaian simulator iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Jalankan XCTest pada simulator iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Mulakan simulator iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Hentikan simulator iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Nyahbekukan simulator iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Kesediaan simulator iOS</translation>
     </message>
 </context>
 <context>

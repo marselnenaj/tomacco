@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Ο αποκωδικοποιητής βίντεο δεν είναι διαθέσιμος</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Ο δακτύλιος καρέ του προσομοιωτή δεν είναι διαθέσιμος</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH uses your existing keys and the known host identity.</source>
     <message>
         <source>Take over a device reservation</source>
         <translation>Ανάληψη κράτησης συσκευής</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Έλεγχος περιβάλλοντος προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Δημιουργία προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Διαγραφή προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Λήψη περιβάλλοντος εκτέλεσης προσομοιωτή Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Εξαγωγή υποστήριξης προσομοιωτή Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Πάγωμα προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Εγκατάσταση εφαρμογής στον προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Εγκατάσταση μηχανής προσομοίωσης x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Λίστα περιβαλλόντων εκτέλεσης προσομοιωτή Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Λίστα μοντέλων προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Λίστα προσομοιωτών iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Ανάγνωση δέντρου προσβασιμότητας προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Εκτέλεση XCTest στον προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Εκκίνηση προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Διακοπή προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Ξεπάγωμα προσομοιωτή iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Ετοιμότητα προσομοιωτή iOS</translation>
     </message>
 </context>
 <context>

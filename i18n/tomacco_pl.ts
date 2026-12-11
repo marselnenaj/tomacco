@@ -2911,6 +2911,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Dekoder wideo niedostępny</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Pierścień klatek symulatora jest niedostępny</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5330,6 +5334,74 @@ SSH używa twoich istniejących kluczy i znanej tożsamości hosta.</translation
     <message>
         <source>Take over a device reservation</source>
         <translation>Przejmij rezerwację urządzenia</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Steruj środowiskiem symulatora iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Utwórz symulator iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Usuń symulator iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Pobierz środowisko uruchomieniowe symulatora Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Wyodrębnij obsługę symulatora z Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Zamroź symulator iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Zainstaluj aplikację w symulatorze iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Zainstaluj silnik symulatora x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Wyświetl środowiska uruchomieniowe symulatora Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Wyświetl modele symulatora iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Wyświetl symulatory iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Odczytaj drzewo dostępności symulatora iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Uruchom XCTest w symulatorze iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Uruchom symulator iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Zatrzymaj symulator iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Odmroź symulator iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Gotowość symulatora iOS</translation>
     </message>
 </context>
 <context>

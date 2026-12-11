@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Vaizdo dekoderis nepasiekiamas</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Simuliatoriaus kadrų žiedas nepasiekiamas</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH naudoja jūsų esamus raktus ir žinomą pagrindinio kompiuterio tapatybę.<
     <message>
         <source>Take over a device reservation</source>
         <translation>Perimti įrenginio rezervaciją</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Valdyti iOS simuliatoriaus aplinką</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Sukurti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Ištrinti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Atsisiųsti Apple simuliatoriaus vykdymo aplinką</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Išskleisti Xcode simuliatoriaus palaikymą</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Užšaldyti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Įdiegti programą į iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Įdiegti x86sim simuliatoriaus variklį</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Rodyti Apple simuliatoriaus vykdymo aplinkas</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Rodyti iOS simuliatoriaus modelius</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Rodyti iOS simuliatorius</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Skaityti iOS simuliatoriaus prieinamumo medį</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Paleisti XCTest iOS simuliatoriuje</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Paleisti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Sustabdyti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Atšildyti iOS simuliatorių</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS simuliatoriaus parengtis</translation>
     </message>
 </context>
 <context>

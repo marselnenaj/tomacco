@@ -2887,6 +2887,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>رمزگشای ویدیو در دسترس نیست</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>حلقه فریم شبیه‌ساز در دسترس نیست</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5298,6 +5302,74 @@ SSH از کلیدهای موجود شما و هویت شناخته‌شدهٔ م
     <message>
         <source>Take over a device reservation</source>
         <translation>در اختیار گرفتن رزرو دستگاه</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>کنترل محیط شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>ایجاد شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>حذف شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>بارگیری محیط اجرای شبیه‌ساز Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>استخراج پشتیبانی شبیه‌ساز Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>توقف موقت شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>نصب برنامه روی شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>نصب موتور شبیه‌ساز x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>فهرست محیط‌های اجرای شبیه‌ساز Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>فهرست مدل‌های شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>فهرست شبیه‌سازهای iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>خواندن درخت دسترس‌پذیری شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>اجرای XCTest روی شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>شروع شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>توقف شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>ازسرگیری شبیه‌ساز iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>آمادگی شبیه‌ساز iOS</translation>
     </message>
 </context>
 <context>

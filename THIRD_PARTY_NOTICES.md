@@ -130,7 +130,7 @@ virtual environment).
 ### SQLite
 
 `rusqlite` is built with its `bundled` feature, so `tomaccoctl` embeds SQLite
-3.54.1 from `libsqlite3-sys` 0.39.1. SQLite is in the public domain
+3.54.1 from `libsqlite3-sys` 0.40.0. SQLite is in the public domain
 (<https://sqlite.org/copyright.html>).
 
 ### idb protocol subset
@@ -258,6 +258,7 @@ redistributes none of them.
 | Meson 1.10.2 (PyPI) | version pin | Apache-2.0 | `build_ios_emulator.py` |
 | Appium WebDriverAgent v16.13.6 runner | SHA-256 verified | BSD-3-Clause | `ios.wda_prepare` |
 | joshuaswarren/omarchy-apple-dev, © 2026 Joshua Warren; Flutter pipeline by dl-alexandre | `79bda716bf20` | MIT (below) | `install_apple_dev.py`, for `ios.toolkit_install` |
+| x86sim/x86sim (AppImage release binary, invoked strictly out-of-process) | `v0.12.8`, SHA-256 `d1ee66be…` (x86_64) | GPL-3.0-or-later | `ios.sim.install` (`native/ios_sim.rs`) |
 | joshuaswarren/xtool (fork of xtool-org/xtool) | `f300489f3a3f` | MIT | its `install-toolchain.sh`, with `toolchain` only |
 | joshuaswarren/OpenAppleMacros | `cb003a1763b0` | MIT | the same |
 | indygreg/apple-platform-rs: rcodesign 0.29.0 (release binary) | SHA-256 `dbe85ced…` (x86_64) | MPL-2.0 | the same |
@@ -359,7 +360,7 @@ follow the table.
 | fallible-streaming-iterator | 0.1.9 | MIT/Apache-2.0 | Copyright (c) 2016 The fallible-streaming-iterator Developers | https://github.com/sfackler/fallible-streaming-iterator |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | Authors: Stjepan Glavina | https://github.com/smol-rs/fastrand |
 | filetime | 0.2.29 | MIT/Apache-2.0 | Copyright (c) 2014 Alex Crichton | https://github.com/alexcrichton/filetime |
-| flate2 | 1.1.10 | MIT OR Apache-2.0 | Copyright (c) 2014-2026 Alex Crichton | https://github.com/rust-lang/flate2-rs |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | Copyright (c) 2014-2026 Alex Crichton | https://github.com/rust-lang/flate2-rs |
 | fnv | 1.0.7 | Apache-2.0 / MIT | Copyright (c) 2017 Contributors | https://github.com/servo/rust-fnv |
 | foldhash | 0.2.0 | Zlib | Copyright (c) 2024 Orson Peters | https://github.com/orlp/foldhash |
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors | https://github.com/rust-lang/futures-rs |
@@ -387,7 +388,7 @@ follow the table.
 | itertools | 0.14.0 | MIT OR Apache-2.0 | Copyright (c) 2015 | https://github.com/rust-itertools/itertools |
 | itoa | 1.0.18 | MIT OR Apache-2.0 | Authors: David Tolnay | https://github.com/dtolnay/itoa |
 | libc | 0.2.191 | MIT OR Apache-2.0 | Copyright (c) The Rust Project Developers | https://github.com/rust-lang/libc |
-| libsqlite3-sys | 0.39.1 | MIT | Copyright (c) 2014 The rusqlite developers | https://github.com/rusqlite/rusqlite |
+| libsqlite3-sys | 0.40.0 | MIT | Copyright (c) 2014 The rusqlite developers | https://github.com/rusqlite/rusqlite |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Copyrights in the `linux-raw-sys` project are retained by their contributors | https://github.com/sunfishcode/linux-raw-sys |
 | matchit | 0.8.4 | MIT AND BSD-3-Clause | Copyright (c) 2022 Ibraheem Ahmed; Copyright (c) 2013, Julien Schmidt | https://github.com/ibraheemdev/matchit |
 | memchr | 2.8.3 | Unlicense OR MIT | Copyright (c) 2015 Andrew Gallant | https://github.com/BurntSushi/memchr |
@@ -399,21 +400,21 @@ follow the table.
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | Copyright (c) 2013-2025 The rust-url developers | https://github.com/servo/rust-url/ |
 | pin-project | 1.1.13 | Apache-2.0 OR MIT | The crate authors (no notice line in the license file) | https://github.com/taiki-e/pin-project |
 | pin-project-internal | 1.1.13 | Apache-2.0 OR MIT | The crate authors (no notice line in the license file) | https://github.com/taiki-e/pin-project |
-| pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | The crate authors (no notice line in the license file) | https://github.com/taiki-e/pin-project-lite |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | The crate authors (no notice line in the license file) | https://github.com/taiki-e/pin-project-lite |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | Authors: David Tolnay, Alex Crichton | https://github.com/dtolnay/proc-macro2 |
-| prost | 0.14.4 | Apache-2.0 | Authors: Dan Burkert, Lucio Franco, Casper Meijn, Tokio Contributors | https://github.com/tokio-rs/prost |
-| prost-derive | 0.14.4 | Apache-2.0 | Authors: Dan Burkert, Lucio Franco, Casper Meijn, Tokio Contributors | https://github.com/tokio-rs/prost |
+| prost | 0.14.6 | Apache-2.0 | Authors: Dan Burkert, Lucio Franco, Casper Meijn, Tokio Contributors | https://github.com/tokio-rs/prost |
+| prost-derive | 0.14.6 | Apache-2.0 | Authors: Dan Burkert, Lucio Franco, Casper Meijn, Tokio Contributors | https://github.com/tokio-rs/prost |
 | quote | 1.0.47 | MIT OR Apache-2.0 | Authors: David Tolnay | https://github.com/dtolnay/quote |
-| regex | 1.13.1 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
-| regex-automata | 0.4.18 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
-| regex-syntax | 0.8.11 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
+| regex | 1.13.2 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
+| regex-automata | 0.4.19 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
+| regex-syntax | 0.8.12 | MIT OR Apache-2.0 | Copyright (c) 2014 The Rust Project Developers | https://github.com/rust-lang/regex |
 | roxmltree | 0.21.2 | MIT OR Apache-2.0 | Copyright (c) 2018 Yevhenii Reizner | https://github.com/RazrFalcon/roxmltree |
-| rusqlite | 0.41.1 | MIT | Copyright (c) 2014 The rusqlite developers | https://github.com/rusqlite/rusqlite |
+| rusqlite | 0.43.0 | MIT | Copyright (c) 2014 The rusqlite developers | https://github.com/rusqlite/rusqlite |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Copyrights in the `rustix` project are retained by their contributors | https://github.com/bytecodealliance/rustix |
 | semver | 1.0.28 | MIT OR Apache-2.0 | Authors: David Tolnay | https://github.com/dtolnay/semver |
-| serde | 1.0.229 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
+| serde | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
 | serde_json | 1.0.154 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/json |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | Authors: David Tolnay | https://github.com/dtolnay/serde-repr |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Copyright (c) 2006-2009 Graydon Hoare; Copyright (c) 2009-2013 Mozilla Foundation; Copyright (c) 2016 Artyom Pavlov | https://github.com/RustCrypto/hashes |
@@ -447,10 +448,10 @@ follow the table.
 | want | 0.3.2 | MIT | Copyright (c) 2018-2019 Sean McArthur | https://github.com/seanmonstar/want |
 | winnow | 1.0.4 | MIT | The crate authors (no notice line in the license file) | https://github.com/winnow-rs/winnow |
 | xattr | 1.7.0 | MIT OR Apache-2.0 | Copyright (c) 2015 Steven Allen | https://github.com/Stebalien/xattr |
-| zbus | 6.2.1 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
-| zbus_macros | 6.2.1 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
+| zbus | 6.5.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
+| zbus_macros | 6.6.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
 | zbus_utils | 6.1.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
-| zcheapstr | 1.2.0 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors | https://github.com/z-galaxy/zcheapstr/ |
+| zcheapstr | 1.4.0 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors | https://github.com/z-galaxy/zcheapstr/ |
 | zmij | 1.0.23 | MIT | Authors: David Tolnay | https://github.com/dtolnay/zmij |
 | zruntime | 0.2.2 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors; Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan | https://github.com/z-galaxy/zruntime |
 

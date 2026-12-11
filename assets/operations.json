@@ -169,7 +169,8 @@
                         "type": "string",
                         "enum": [
                           "emulator",
-                          "physical"
+                          "physical",
+                          "simulator"
                         ]
                       }
                     },
@@ -205,6 +206,39 @@
                 },
                 "display_visible": {
                   "type": "boolean"
+                }
+              },
+              "required": [
+                "ready",
+                "missing"
+              ]
+            },
+            "simulator": {
+              "type": "object",
+              "properties": {
+                "ready": {
+                  "type": "boolean"
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "host_supported": {
+                  "type": "boolean"
+                },
+                "installed": {
+                  "type": "boolean"
+                },
+                "gpu_transport": {
+                  "type": "string"
+                },
+                "cgroup_freeze": {
+                  "type": "boolean"
+                },
+                "devices": {
+                  "type": "array"
                 }
               },
               "required": [
@@ -15021,6 +15055,532 @@
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.status",
+    "title": "iOS simulator readiness",
+    "description": "Report Linux-native Apple simulator readiness (x86sim engine, GPU zero-copy transport, /dev/udmabuf, cgroup v2 freeze support, zram, persistent Vulkan shader cache, installed runtimes, devices, and resource limits).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.install",
+    "title": "Install x86sim simulator engine",
+    "description": "Download, verify (ELF64 x86_64 + SHA-256), and install the pinned GPL-3.0-or-later x86sim AppImage into Tomacco's data directory. Returns a durable job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tag": {
+          "type": "string",
+          "description": "Optional release tag (defaults to pinned v0.12.8)."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "64-hex SHA-256 checksum (required when overriding tag)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "ios.sim.setup_xcode",
+    "title": "Extract Xcode simulator support",
+    "description": "Extract Apple's SimulatorHID, CoreSimulatorBridge, device models, and slim Swift SDK from a local Xcode.xip archive that you obtained yourself. Returns a durable job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "xcode_xip": {
+          "type": "string",
+          "description": "Absolute path to your local Xcode.xip archive."
+        }
+      },
+      "required": [
+        "xcode_xip"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.runtimes",
+    "title": "List Apple simulator runtimes",
+    "description": "List installed and downloadable Apple 27.x simulator runtimes (iOS/iPadOS, tvOS, watchOS, visionOS).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": [
+            "all",
+            "ios",
+            "tvos",
+            "watchos",
+            "visionos"
+          ],
+          "default": "all"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "ios.sim.runtime_fetch",
+    "title": "Download Apple simulator runtime",
+    "description": "Download and unpack an official Apple simulator runtime build (e.g. 24B8117 for iOS/iPadOS 27.2) with free-disk-space verification. Returns a durable job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string",
+          "description": "Apple runtime build identifier (e.g. 24B8117, 24B91016s, 24S118, 24K150)."
+        }
+      },
+      "required": [
+        "build"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "ios.sim.models",
+    "title": "List iOS simulator models",
+    "description": "List supported Apple simulator device models (iPhone, foldable iPhone Duo, iPad, Apple Watch, Apple TV, Vision Pro) with resolutions and display scale.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": [
+            "all",
+            "ios",
+            "ipados",
+            "watchos",
+            "tvos",
+            "visionos"
+          ],
+          "default": "all"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.list",
+    "title": "List iOS simulators",
+    "description": "List created Linux-native Apple simulators with canonical device IDs (sim:<name>), model, state (booted, frozen, off), GPU, and memory.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.create",
+    "title": "Create iOS simulator",
+    "description": "Create a new Linux-native Apple simulator device for a chosen model and optional runtime build.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Short simulator name (e.g. iphone18)."
+        },
+        "model": {
+          "type": "string",
+          "description": "Device model name from ios.sim.models (e.g. 'iPhone 18 Pro')."
+        },
+        "runtime": {
+          "type": "string",
+          "default": "",
+          "description": "Optional runtime build ID."
+        },
+        "gpu": {
+          "type": "string",
+          "default": "auto",
+          "description": "GPU selector: auto, cpu (lavapipe), or PCI/driver match."
+        }
+      },
+      "required": [
+        "name",
+        "model"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.delete",
+    "title": "Delete iOS simulator",
+    "description": "Permanently delete a simulator device and its data. Requires confirm matching the device name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "confirm": {
+          "type": "string",
+          "description": "Repeat the simulator name to confirm deletion."
+        },
+        "stop": {
+          "type": "boolean",
+          "default": false,
+          "description": "Stop the simulator first if it is running."
+        }
+      },
+      "required": [
+        "device",
+        "confirm"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.start",
+    "title": "Start iOS simulator",
+    "description": "Boot a Linux-native Apple simulator with persistent 4 GiB Vulkan shader cache tuning, or instantly thaw it in <50 ms if frozen via cgroup v2.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "gpu": {
+          "type": "string",
+          "default": "auto",
+          "description": "Optional GPU selector (auto, cpu, or PCI address)."
+        },
+        "wait_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 180,
+          "default": 60
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.stop",
+    "title": "Stop iOS simulator",
+    "description": "Cleanly stop a running or frozen Linux-native Apple simulator.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.freeze",
+    "title": "Freeze iOS simulator",
+    "description": "Freeze a booted simulator to 0% CPU using its dedicated Linux cgroup v2 scope so it can be woken in <50 ms without rebooting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.thaw",
+    "title": "Thaw iOS simulator",
+    "description": "Instantly wake a cgroup-v2-frozen iOS simulator back to live execution (<50 ms).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.snapshot",
+    "title": "Read iOS simulator accessibility tree",
+    "description": "Read the live UIKit/SwiftUI/WebView accessibility tree (SIMAX) with stable element refs (@e1, @e2), rev change signature, front app, and optional OCR.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": true
+        },
+        "diff": {
+          "type": "boolean",
+          "default": false
+        },
+        "ocr": {
+          "type": "boolean",
+          "default": false
+        },
+        "all": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.install_app",
+    "title": "Install app on iOS simulator",
+    "description": "Install an .app, .ipa, or .xcarchive onto a running iOS simulator (skipping unchanged bundles via SHA-256 fingerprint unless force is true), and optionally launch it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path to .app, .ipa, or .xcarchive."
+        },
+        "bundle_id": {
+          "type": "string",
+          "default": "",
+          "description": "Optional bundle ID to launch right after install."
+        },
+        "force": {
+          "type": "boolean",
+          "default": false,
+          "description": "Reinstall even when the bundle fingerprint is unchanged."
+        }
+      },
+      "required": [
+        "device",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.test",
+    "title": "Run XCTest on iOS simulator",
+    "description": "Build and run ARM64 XCTest / Swift Testing suites directly on a Linux-native iOS simulator. Returns a durable job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute path to the Swift/xtool project directory."
+        },
+        "filter": {
+          "type": "string",
+          "default": "",
+          "description": "Optional test filter."
+        }
+      },
+      "required": [
+        "device",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ios.sim.control",
+    "title": "Control iOS simulator environment",
+    "description": "Drive simulator features on a booted device: launch/terminate app, open URL, UI appearance/Dynamic Type, status bar override, Face ID/biometric match, shake, orientation, foldable Duo hinge angle, Digital Crown, app logs, or AOT cache status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "description": "Simulator name or canonical ID (sim:<name>)."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "launch",
+            "terminate",
+            "open_url",
+            "ui",
+            "status_bar",
+            "biometric",
+            "shake",
+            "orientation",
+            "fold",
+            "crown",
+            "logs",
+            "aot_status"
+          ]
+        },
+        "bundle_id": {
+          "type": "string",
+          "default": ""
+        },
+        "url": {
+          "type": "string",
+          "default": ""
+        },
+        "setting": {
+          "type": "string",
+          "default": ""
+        },
+        "value": {
+          "type": "string",
+          "default": ""
+        },
+        "time": {
+          "type": "string",
+          "default": ""
+        },
+        "battery_level": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "device",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
       "openWorldHint": false
     }
   }

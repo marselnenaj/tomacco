@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Video dekodér nie je k dispozícii</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Snímkový prstenec simulátora nie je dostupný</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH používa vaše existujúce kľúče a známu identitu hostiteľa.</translat
     <message>
         <source>Take over a device reservation</source>
         <translation>Prevziať rezerváciu zariadenia</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Ovládať prostredie iOS simulátora</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Vytvoriť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Odstrániť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Stiahnuť behové prostredie Apple simulátora</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Extrahovať podporu simulátora z Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Zmraziť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Nainštalovať aplikáciu do iOS simulátora</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Nainštalovať jadro simulátora x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Zobraziť behové prostredia Apple simulátora</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Zobraziť modely iOS simulátora</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Zobraziť iOS simulátory</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Načítať strom prístupnosti iOS simulátora</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Spustiť XCTest na iOS simulátore</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Spustiť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Zastaviť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Rozmraziť iOS simulátor</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Pripravenosť iOS simulátora</translation>
     </message>
 </context>
 <context>

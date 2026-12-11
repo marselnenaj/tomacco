@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Video dekoders nav pieejams</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Simulatora kadru gredzens nav pieejams</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH izmanto jūsu esošās atslēgas un zināmo resursdatora identitāti.</trans
     <message>
         <source>Take over a device reservation</source>
         <translation>Pārņemt ierīces rezervāciju</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Vadīt iOS simulatora vidi</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Izveidot iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Dzēst iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Lejupielādēt Apple simulatora izpildes vidi</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Izvilkt Xcode simulatora atbalstu</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Sasaldēt iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Instalēt lietotni iOS simulatorā</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Instalēt x86sim simulatora dzinēju</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Uzskaitīt Apple simulatora izpildes vides</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Uzskaitīt iOS simulatora modeļus</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Uzskaitīt iOS simulatorus</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Lasīt iOS simulatora piekļūstamības koku</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Palaist XCTest iOS simulatorā</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Palaist iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Apturēt iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Atsaldēt iOS simulatoru</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS simulatora gatavība</translation>
     </message>
 </context>
 <context>

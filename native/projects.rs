@@ -623,6 +623,9 @@ pub fn run(a: &Value) -> Result {
     if device == crate::virtual_run::DEVICE {
         return crate::virtual_run::submit(&project, a, env);
     }
+    if crate::ios_sim::is_sim_device(device) {
+        return crate::ios_sim::submit_project_run(&project, a, env);
+    }
     if kind(&project, "flutter") {
         if platform == "ios" && !cfg!(target_os = "macos") {
             return Err(Error::new(

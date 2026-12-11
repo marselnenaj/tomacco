@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Видео декодер није доступан</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Прстен оквира симулатора није доступан</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH користи ваше постојеће кључеве и познати 
     <message>
         <source>Take over a device reservation</source>
         <translation>Преузми резервацију уређаја</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Контролиши окружење iOS симулатора</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Направи iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Обриши iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Преузми окружење Apple симулатора</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Издвоји подршку за Xcode симулатор</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Замрзни iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Инсталирај апликацију на iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Инсталирај погон симулатора x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Прикажи окружења Apple симулатора</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Прикажи моделе iOS симулатора</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Прикажи iOS симулаторе</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Прочитај стабло приступачности iOS симулатора</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Покрени XCTest на iOS симулатору</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Покрени iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Заустави iOS симулатор</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Одмрзни iOS симулатор</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Спремност iOS симулатора</translation>
     </message>
 </context>
 <context>

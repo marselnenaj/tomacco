@@ -144,6 +144,7 @@ pub fn listing(platform: &str) -> Result {
                 diagnostics.push(value);
             }
         }
+        devices.extend(crate::ios_sim::list_for_device_list());
     }
     let labels = labels()?;
     for entry in &mut devices {

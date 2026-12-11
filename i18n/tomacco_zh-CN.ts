@@ -2907,6 +2907,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>视频解码器不可用</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>模拟器帧缓冲区不可用</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH 使用你现有的密钥和已知的主机身份。</translation>
     <message>
         <source>Take over a device reservation</source>
         <translation>接管设备预留</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>控制 iOS 模拟器环境</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>创建 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>删除 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>下载 Apple 模拟器运行时</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>提取 Xcode 模拟器支持</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>冻结 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>在 iOS 模拟器上安装应用</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>安装 x86sim 模拟器引擎</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>列出 Apple 模拟器运行时</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>列出 iOS 模拟器机型</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>列出 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>读取 iOS 模拟器辅助功能树</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>在 iOS 模拟器上运行 XCTest</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>启动 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>停止 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>唤醒 iOS 模拟器</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS 模拟器就绪状态</translation>
     </message>
 </context>
 <context>

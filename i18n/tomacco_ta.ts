@@ -2893,6 +2893,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>வீடியோ டிகோடர் கிடைக்கவில்லை</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>சிமுலேட்டர் பிரேம் வளையம் கிடைக்கவில்லை</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5308,6 +5312,74 @@ SSH உங்கள் தற்போதுள்ள விசைகளைய�
     <message>
         <source>Take over a device reservation</source>
         <translation>சாதன முன்பதிவைக் கைப்பற்று</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>iOS சிமுலேட்டர் சூழலைக் கட்டுப்படுத்தவும்</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>iOS சிமுலேட்டரை உருவாக்குக</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>iOS சிமுலேட்டரை நீக்குக</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Apple சிமுலேட்டர் இயக்க நேரத்தைப் பதிவிறக்கவும்</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Xcode சிமுலேட்டர் ஆதரவைப் பிரித்தெடுக்கவும்</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>iOS சிமுலேட்டரை உறையவைக்கவும்</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>iOS சிமுலேட்டரில் செயலியை நிறுவுக</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>x86sim சிமுலேட்டர் இயந்திரத்தை நிறுவுக</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Apple சிமுலேட்டர் இயக்க நேரங்களைப் பட்டியலிடுக</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>iOS சிமுலேட்டர் மாதிரிகளைப் பட்டியலிடுக</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>iOS சிமுலேட்டர்களைப் பட்டியலிடுக</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>iOS சிமுலேட்டர் அணுகல் மரத்தைப் படிக்கவும்</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>iOS சிமுலேட்டரில் XCTest ஐ இயக்கவும்</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>iOS சிமுலேட்டரைத் தொடங்குக</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>iOS சிமுலேட்டரை நிறுத்துக</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>iOS சிமுலேட்டரை மீண்டும் இயக்கவும்</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>iOS சிமுலேட்டர் தயார்நிலை</translation>
     </message>
 </context>
 <context>

@@ -29,6 +29,7 @@ pub mod field;
 pub mod fixture;
 pub mod ios;
 pub mod iphone;
+pub mod sim;
 pub type Shared = Arc<Mutex<Hub>>;
 type Packet = Arc<Vec<u8>>;
 fn write_packet(socket: &mut UnixStream, packet: &[u8]) -> std::io::Result<()> {
@@ -627,6 +628,8 @@ fn start(a: &Value) -> Result {
         android::server_path(a)?;
     } else if !s(a, "remote").is_empty() {
         crate::remote::workspace(s(a, "remote"))?;
+    } else if sim::requested(a) {
+        sim::validate(a)?;
     } else if airplay::requested(a) {
         airplay::validate(a)?;
     } else {
@@ -889,6 +892,8 @@ pub fn worker(id: &str) -> Result<()> {
             Box::new(android::connect(&spec, shared.clone(), &dir)?)
         } else if !s(&spec, "remote").is_empty() {
             Box::new(ios::connect(&spec, shared.clone(), &dir)?)
+        } else if sim::requested(&spec) {
+            Box::new(sim::connect(&spec, shared.clone(), &dir)?)
         } else if airplay::requested(&spec) {
             Box::new(airplay::connect(&spec, shared.clone(), &dir)?)
         } else {

@@ -348,6 +348,51 @@ private slots:
         display.setSession({});QTRY_VERIFY(display.sourceSize().isEmpty());
         QCOMPARE(display.state(),QString("disconnected"));
     }
+    void simfbRingRendersZeroCopyAtNativeResolution() {
+        QTemporaryDir directory;QVERIFY(directory.isValid());
+        const QString ringPath=directory.filePath("simfb.ring");
+        constexpr quint32 W=160,H=240,Stride=W*4,NSlots=2;
+        constexpr quint32 SlotBytes=Stride*H;
+        QByteArray buf(4096+int(SlotBytes*NSlots),'\0');
+        auto put32=[&](int off,quint32 v){v=qToLittleEndian(v);std::memcpy(buf.data()+off,&v,4);};
+        auto put64=[&](int off,quint64 v){v=qToLittleEndian(v);std::memcpy(buf.data()+off,&v,8);};
+        put32(0,0x52424653u); // 'SFBR'
+        put32(4,1);put32(8,NSlots);put32(12,SlotBytes);put32(16,W);put32(20,H);put32(24,Stride);
+        put64(32,1);put32(40,0); // seq=1, latest=slot 0
+        put64(64,1);put32(64+16,W);put32(64+20,H);put32(64+24,Stride);
+        for(quint32 i=0;i<W*H;++i) {
+            auto *px=reinterpret_cast<uchar *>(buf.data()+4096+int(i)*4);
+            px[0]=0x20;px[1]=0x80;px[2]=0xE0;px[3]=0xFF; // BGRA
+        }
+        QFile ring(ringPath);QVERIFY(ring.open(QIODevice::WriteOnly));
+        QCOMPARE(ring.write(buf),buf.size());ring.close();
+
+        QQuickWindow window;window.resize(400,400);window.show();QVERIFY(QTest::qWaitForWindowExposed(&window));
+        NativeView display(window.contentItem());display.setSize(QSizeF(400,400));
+        display.setSession({
+            {"session","simfb-test"},{"platform","ios"},{"status","connected"},
+            {"transport","x86sim/simfb"},{"codec","simfb"},{"simfb_ring",ringPath},
+            {"video_socket",""},{"control_socket",""}
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(display.frameCount()>=1,3000);
+        QCOMPARE(display.state(),QString("live"));
+        QCOMPARE(display.sourceSize(),QSize(int(W),int(H)));
+
+        // Verify want_ns keep-alive stamp was written into header offset 48.
+        QFile check(ringPath);QVERIFY(check.open(QIODevice::ReadOnly));
+        const QByteArray after=check.read(64);
+        quint64 wantNs=0;std::memcpy(&wantNs,after.constData()+48,8);
+        QVERIFY(qFromLittleEndian(wantNs)>0);
+
+        // Save frame and verify BGRA -> RGB32 color integrity.
+        const QString saved=directory.filePath("shot.png");
+        QVERIFY(display.saveFrame(saved));
+        QImage img(saved);
+        QCOMPARE(img.size(),QSize(int(W),int(H)));
+        const QRgb pixel=img.pixel(0,0);
+        QCOMPARE(qRed(pixel),0xE0);QCOMPARE(qGreen(pixel),0x80);QCOMPARE(qBlue(pixel),0x20);
+        display.setSession({});QTRY_VERIFY(display.sourceSize().isEmpty());
+    }
 };
 int main(int argc,char **argv) {
     QGuiApplication app(argc,argv);NativeViewTest test;return QTest::qExec(&test,argc,argv);

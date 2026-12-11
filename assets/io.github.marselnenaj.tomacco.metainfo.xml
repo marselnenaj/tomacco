@@ -58,6 +58,17 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.7.0" date="2026-12-11">
+      <description>
+        <p>Linux-native Apple simulators powered out-of-process by GPL-3.0-or-later x86sim, zero-copy SIMFB live rendering in the Qt desktop, SIMAX accessibility trees, and instant Linux cgroup v2 freeze/thaw.</p>
+        <ul>
+          <li>17 new ios.sim.* operations for installing the pinned x86sim engine, fetching Apple 27.2 runtimes, creating/starting/stopping simulators, running ARM64 XCTest, and controlling simulator state.</li>
+          <li>Zero-copy SIMFB shared-memory ring rendering in NativeView (60 fps without H.264/JPEG encode or decode) plus direct simhid.sock multi-touch and button input.</li>
+          <li>Zero-CPU Linux cgroup v2 freeze and sub-50 ms thaw for booted simulators, plus persistent 4 GiB Vulkan shader caches.</li>
+          <li>SIMAX accessibility snapshots wired into Tomacco's screen.* hierarchy, runtime.observe context, and project.run on sim:&lt;name&gt; devices.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-11-28">
       <description>
         <p>Easier control of an iPhone mirrored over AirPlay, an AirPlay PIN and a safe default policy for MCP agents.</p>

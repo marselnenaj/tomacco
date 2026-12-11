@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Hindi available ang video decoder</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Hindi magamit ang frame ring ng simulator</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ Ginagamit ng SSH ang iyong mga kasalukuyang key at ang kilalang host identity.</
     <message>
         <source>Take over a device reservation</source>
         <translation>Agawin ang reserbasyon ng device</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Kontrolin ang kapaligiran ng iOS simulator</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Lumikha ng iOS simulator</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Burahin ang iOS simulator</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>I-download ang runtime ng Apple simulator</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>I-extract ang suporta ng Xcode simulator</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>I-freeze ang iOS simulator</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>I-install ang app sa iOS simulator</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>I-install ang makinang x86sim simulator</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Ilista ang mga runtime ng Apple simulator</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Ilista ang mga modelo ng iOS simulator</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Ilista ang mga iOS simulator</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Basahin ang puno ng accessibility ng iOS simulator</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Patakbuhin ang XCTest sa iOS simulator</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Simulan ang iOS simulator</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Ihinto ang iOS simulator</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>I-thaw ang iOS simulator</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Kahandaan ng iOS simulator</translation>
     </message>
 </context>
 <context>

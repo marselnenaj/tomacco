@@ -41,6 +41,10 @@ RULES: list[tuple[tuple[str, ...], dict]] = [
         "phone": "local", "requires": ["adb (arm64)", "USB OTG or Wi-Fi pairing to the target phone"],
         "evidence": "Every android.* operation talks to a device over adb; adb has linux-aarch64 builds. Mirroring (android.mirror) decodes H.264 in software through the LGPL FFmpeg build.",
         "next_test": "device.list and android.screen with a paired phone; measure mirror frame rate on the Pixel."}),
+    (("ios.sim.",), {
+        "phone": "remote", "requires": ["x86_64 Linux host with Vulkan", "x86sim and the person's own Xcode.xip"],
+        "evidence": "Linux-native Apple simulators (ios.sim.*) run x86sim on x86_64 Linux hosts; no aarch64 x86sim build exists.",
+        "next_test": "remote.configure an x86_64 host, then run ios.sim.status and ios.sim.list through remote.run."}),
     (("ios.emulator.", "ios.virtual."), {
         "phone": "remote", "requires": ["x86_64 host with KVM", "the person's own iOS image and SDK"],
         "evidence": "The virtual iPhone is an x86_64 research runtime (tools/ios_*; packaging builds it for x86_64 only). Experimental, not shipped for aarch64.",

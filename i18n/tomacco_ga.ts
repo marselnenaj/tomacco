@@ -2899,6 +2899,10 @@ xtool setup</translation>
         <source>Video decoder not available</source>
         <translation>Níl an díchlódóir físe ar fáil</translation>
     </message>
+    <message>
+        <source>Simulator frame ring is unavailable</source>
+        <translation>Níl fáinne fráma an insamhlóra ar fáil</translation>
+    </message>
 </context>
 <context>
     <name>NativeWorkspace</name>
@@ -5318,6 +5322,74 @@ SSH uses your existing keys and the known host identity.</source>
     <message>
         <source>Take over a device reservation</source>
         <translation>Glac seilbh ar áirithint gléis</translation>
+    </message>
+    <message>
+        <source>Control iOS simulator environment</source>
+        <translation>Rialaigh timpeallacht insamhlóra iOS</translation>
+    </message>
+    <message>
+        <source>Create iOS simulator</source>
+        <translation>Cruthaigh insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Delete iOS simulator</source>
+        <translation>Scrios insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Download Apple simulator runtime</source>
+        <translation>Íoslódáil am rite insamhlóra Apple</translation>
+    </message>
+    <message>
+        <source>Extract Xcode simulator support</source>
+        <translation>Bain amach tacaíocht insamhlóra Xcode</translation>
+    </message>
+    <message>
+        <source>Freeze iOS simulator</source>
+        <translation>Reoigh insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Install app on iOS simulator</source>
+        <translation>Suiteáil aip ar insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Install x86sim simulator engine</source>
+        <translation>Suiteáil inneall insamhlóra x86sim</translation>
+    </message>
+    <message>
+        <source>List Apple simulator runtimes</source>
+        <translation>Liostaigh amanna rite insamhlóra Apple</translation>
+    </message>
+    <message>
+        <source>List iOS simulator models</source>
+        <translation>Liostaigh samhlacha insamhlóra iOS</translation>
+    </message>
+    <message>
+        <source>List iOS simulators</source>
+        <translation>Liostaigh insamhlóirí iOS</translation>
+    </message>
+    <message>
+        <source>Read iOS simulator accessibility tree</source>
+        <translation>Léigh crann inrochtaineachta insamhlóra iOS</translation>
+    </message>
+    <message>
+        <source>Run XCTest on iOS simulator</source>
+        <translation>Rith XCTest ar insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Start iOS simulator</source>
+        <translation>Tosaigh insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Stop iOS simulator</source>
+        <translation>Stop insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>Thaw iOS simulator</source>
+        <translation>Leáigh insamhlóir iOS</translation>
+    </message>
+    <message>
+        <source>iOS simulator readiness</source>
+        <translation>Ullmhacht insamhlóir iOS</translation>
     </message>
 </context>
 <context>
