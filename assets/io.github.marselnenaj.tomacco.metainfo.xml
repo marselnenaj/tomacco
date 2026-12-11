@@ -58,6 +58,12 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8.0" date="2026-12-11">
+      <url type="details">https://github.com/marselnenaj/tomacco/releases/tag/v1.8.0</url>
+      <description>
+        <p>Full desktop UI for all 74 Linux-native Apple simulator models across iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro, new vector device frames, unified device.* routing, instant freeze/wake controls, and slim scrollbars.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-11">
       <description>
         <p>Linux-native Apple simulators powered out-of-process by GPL-3.0-or-later x86sim, zero-copy SIMFB live rendering in the Qt desktop, SIMAX accessibility trees, and instant Linux cgroup v2 freeze/thaw.</p>

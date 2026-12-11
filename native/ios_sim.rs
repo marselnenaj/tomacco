@@ -824,6 +824,116 @@ fn hex_digest(hasher: Sha256) -> String {
 // Simulator discovery & device.list integration
 // ---------------------------------------------------------------------------
 
+/// Map an Apple simulator model name or hardware identifier to a device family
+/// (`iphone`, `ipad`, `watch`, `tv`, `vision`).
+pub fn device_family(model: &str) -> &'static str {
+    let lower = model.to_ascii_lowercase();
+    if lower.contains("watch") {
+        "watch"
+    } else if lower.contains("apple tv") || lower.contains("appletv") {
+        "tv"
+    } else if lower.contains("vision") || lower.contains("realitydevice") {
+        "vision"
+    } else if lower.contains("ipad") {
+        "ipad"
+    } else {
+        "iphone"
+    }
+}
+
+/// Map an Apple simulator model name or hardware identifier to Tomacco's closest
+/// built-in vector frame profile in `assets/models.json`.
+pub fn match_profile_id(model: &str) -> Option<&'static str> {
+    let lower = model.to_ascii_lowercase();
+    if lower.is_empty() {
+        return None;
+    }
+    if lower.contains("watch") {
+        return Some(
+            if lower.contains("ultra")
+                || lower.contains("watch8,1")
+                || lower.contains("watch7,12")
+                || lower.contains("watch7,5")
+            {
+                "watchultra"
+            } else {
+                "watch12"
+            },
+        );
+    }
+    if lower.contains("apple tv") || lower.contains("appletv") {
+        return Some("appletv4k");
+    }
+    if lower.contains("vision") || lower.contains("realitydevice") {
+        return Some("visionpro");
+    }
+    if lower.contains("ipad") {
+        return Some(
+            if lower.contains("mini")
+                || lower.contains("ipad19,2")
+                || lower.contains("ipad16,2")
+                || lower.contains("ipad14,1")
+            {
+                "ipadmini"
+            } else if lower.contains("13-inch")
+                || lower.contains("13\"")
+                || lower.contains("ipad17,4")
+                || lower.contains("ipad16,6")
+                || lower.contains("ipad16,11")
+                || lower.contains("ipad15,5")
+                || lower.contains("ipad14,11")
+            {
+                "ipadpro13"
+            } else {
+                "ipadpro11"
+            },
+        );
+    }
+    if lower.contains("duo") || lower.contains("iphone19,4") {
+        return Some("duo");
+    }
+    if lower.contains("air") || lower.contains("iphone18,4") {
+        return Some("air");
+    }
+    if lower.contains("18 pro max")
+        || lower.contains("17 pro max")
+        || lower.contains("16 pro max")
+        || lower.contains("iphone19,3")
+        || lower.contains("iphone18,2")
+        || lower.contains("iphone17,2")
+    {
+        return Some("18promax");
+    }
+    if lower.contains("18 pro")
+        || lower.contains("17 pro")
+        || lower.contains("16 pro")
+        || lower.contains("iphone19,2")
+        || lower.contains("iphone18,1")
+        || lower.contains("iphone17,1")
+    {
+        return Some("18pro");
+    }
+    if lower.contains("17e")
+        || lower.contains("16e")
+        || lower.contains("iphone18,5")
+        || lower.contains("iphone17,5")
+    {
+        return Some("17e");
+    }
+    if lower.contains("17") || lower.contains("iphone18,3") {
+        return Some("17");
+    }
+    if lower.contains("16")
+        || lower.contains("15")
+        || lower.contains("14 pro")
+        || lower.contains("iphone17,")
+        || lower.contains("iphone16,")
+    {
+        return Some("16");
+    }
+    Some("17e")
+}
+
 /// Return simulator entries formatted for Tomacco's `device.list`.
 /// Never fails if x86sim is not installed — simply returns an empty list.
 pub fn list_for_device_list() -> Vec<Value> {
@@ -844,6 +954,8 @@ pub fn list_for_device_list() -> Vec<Value> {
             } else {
                 format!("{model} · {name}")
             };
+            let profile_id = d["profile_id"].clone();
+            let family = d["device_family"].clone();
             json!({
                 "id": canonical_id(&name),
                 "platform": "ios",
@@ -851,6 +963,9 @@ pub fn list_for_device_list() -> Vec<Value> {
                 "state": state,
                 "name": display_name,
                 "simulator": true,
+                "device_family": family,
+                "profile_id": profile_id,
+                "profile_source": if d["profile_id"].is_string() { "simulator-model" } else { "unknown" },
                 "details": d,
             })
         })
@@ -903,10 +1018,16 @@ pub fn list_devices_raw() -> Result<Vec<Value>> {
         } else {
             "off"
         };
+        let model_str = phone["model"].as_str().unwrap_or("").to_string();
+        let family = device_family(&model_str);
         phone["id"] = json!(canonical_id(&name));
         phone["name"] = json!(name);
         phone["state"] = json!(state);
         phone["frozen"] = json!(frozen);
+        phone["device_family"] = json!(family);
+        if let Some(pid) = match_profile_id(&model_str) {
+            phone["profile_id"] = json!(pid);
+        }
         if let Some(rec) = frozen_rec {
             phone["frozen_at"] = rec["frozen_at"].clone();
             phone["scope"] = rec["scope"].clone();
@@ -1185,6 +1306,24 @@ fn setup_xcode(a: &Value) -> Result {
     )
 }
 
+fn runtime_installed_on_disk(build: &str) -> bool {
+    let dir = x86sim_data_dir().join("runtimes");
+    if dir.join(build).exists() {
+        return true;
+    }
+    let needle = format!("-{build}-");
+    let suffix = format!("-{build}");
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let fname = entry.file_name().to_string_lossy().into_owned();
+            if fname == build || fname.contains(&needle) || fname.ends_with(&suffix) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn runtimes(a: &Value) -> Result {
     let platform = if s(a, "platform").is_empty() {
         "all"
@@ -1194,9 +1333,13 @@ fn runtimes(a: &Value) -> Result {
     let reply = run_x86sim(&["runtime", "list", platform], 30, true, None)?;
     let mut items = Vec::new();
     for line in s(&reply, "stdout").lines() {
-        let trimmed = line.trim();
+        let mut trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with("BUILD") || trimmed.starts_with('-') {
             continue;
+        }
+        let marked_downloaded = trimmed.ends_with("(downloaded)");
+        if marked_downloaded {
+            trimmed = trimmed.trim_end_matches("(downloaded)").trim();
         }
         let parts: Vec<&str> = trimmed.split_whitespace().collect();
         if parts.len() >= 3 {
@@ -1216,7 +1359,7 @@ fn runtimes(a: &Value) -> Result {
                 } else {
                     "ios"
                 };
-                let installed = x86sim_data_dir().join("runtimes").join(build).exists();
+                let installed = marked_downloaded || runtime_installed_on_disk(build);
                 items.push(json!({
                     "build": build,
                     "name": name,
@@ -1269,6 +1412,7 @@ fn models(a: &Value) -> Result {
     let reply = run_x86sim(&["device", "models"], 15, true, None)?;
     let re =
         regex::Regex::new(r"^(.+?)\s{2,}([A-Za-z0-9,]+)\s+([0-9]+x[0-9]+)\s+@([0-9.]+)x").unwrap();
+    let mut seen = std::collections::HashSet::new();
     let mut items = Vec::new();
     for line in s(&reply, "stdout").lines() {
         let trimmed = line.trim();
@@ -1277,6 +1421,9 @@ fn models(a: &Value) -> Result {
             let ident = cap[2].trim();
             let resolution = cap[3].trim();
             let scale = cap[4].parse::<f64>().unwrap_or(2.0);
+            if !seen.insert((name.to_string(), ident.to_string(), resolution.to_string())) {
+                continue;
+            }
             let plat = if ident.starts_with("Watch") {
                 "watchos"
             } else if ident.starts_with("AppleTV") {
@@ -1295,6 +1442,8 @@ fn models(a: &Value) -> Result {
                 "name": name,
                 "identifier": ident,
                 "platform": plat,
+                "device_family": device_family(name),
+                "profile_id": match_profile_id(name),
                 "resolution": resolution,
                 "scale": scale,
             }));
@@ -1321,8 +1470,8 @@ fn create(a: &Value) -> Result {
     let mut args = vec!["device", "create", "--model", model, &name];
     let runtime = s(a, "runtime").trim();
     if !runtime.is_empty() {
-        identifier(runtime, "runtime build", Some(r"[A-Za-z0-9]{5,16}"))?;
-        args.push("--runtime");
+        identifier(runtime, "runtime build", Some(r"[A-Za-z0-9._-]{3,48}"))?;
+        args.push("--ios");
         args.push(runtime);
     }
     let reply = run_x86sim(&args, 120, true, (!gpu.is_empty()).then_some(gpu))?;
@@ -1713,11 +1862,228 @@ fn control(a: &Value) -> Result {
                 json!({"device": canonical_id(&name), "action": action, "output": s(&r, "stdout").trim()}),
             )
         }
+        "fidelity" => {
+            let mode = match s(a, "value") {
+                "fast" | "high" => s(a, "value"),
+                "" => "high",
+                other => {
+                    return Err(Error::new(
+                        "invalid_argument",
+                        format!("fidelity expects 'fast' or 'high', got '{other}'"),
+                    ));
+                }
+            };
+            let r = run_x86sim(&["--phone", &name, "fidelity", mode], 20, true, None)?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "mode": mode, "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "locale" => {
+            let value = s(a, "value").trim();
+            if value.is_empty() {
+                return Err(Error::new(
+                    "invalid_argument",
+                    "Provide a locale or language code in value (e.g. de_DE or en-US)",
+                ));
+            }
+            let setting = s(a, "setting");
+            let flag = if setting == "language" {
+                "--language"
+            } else {
+                "--locale"
+            };
+            let r = run_x86sim(
+                &["--phone", &name, "locale", flag, value, "--no-wait"],
+                30,
+                true,
+                None,
+            )?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "setting": setting, "value": value, "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "timezone" => {
+            let zone = if s(a, "value").trim().is_empty() {
+                "host"
+            } else {
+                s(a, "value").trim()
+            };
+            let r = run_x86sim(&["--phone", &name, "timezone", zone], 20, true, None)?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "timezone": zone, "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "clone" => {
+            let new_name = device_name(s(a, "value"))?;
+            let r = run_x86sim(&["--phone", &name, "clone", &new_name], 120, true, None)?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "clone": canonical_id(&new_name), "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "pair" => {
+            let companion = device_name(s(a, "value"))?;
+            let r = run_x86sim(&["pair", &name, &companion], 30, true, None)?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "paired_with": canonical_id(&companion), "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "unpair" => {
+            let pair_id = identifier(s(a, "value"), "pair UUID", Some(r"[A-Za-z0-9_-]{4,64}"))?;
+            let r = run_x86sim(&["unpair", pair_id], 30, true, None)?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "pair": pair_id, "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "pairs" => {
+            let r = run_x86sim(&["list", "pairs", "--json"], 20, false, None)?;
+            let pairs = parse_json_stdout(&r, "x86sim list pairs").unwrap_or_else(|_| json!([]));
+            Ok(json!({"device": canonical_id(&name), "action": action, "pairs": pairs}))
+        }
+        "saved_save" => {
+            let snap = device_name(s(a, "value"))?;
+            let r = run_x86sim(
+                &["saved", "save", &name, &snap, "--replace"],
+                120,
+                true,
+                None,
+            )?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "saved": snap, "output": s(&r, "stdout").trim()}),
+            )
+        }
+        "saved_list" => {
+            let r = run_x86sim(&["saved", "list", "--sizes", "--json"], 20, false, None)?;
+            let saved = parse_json_stdout(&r, "x86sim saved list").unwrap_or_else(|_| json!([]));
+            Ok(json!({"device": canonical_id(&name), "action": action, "saved": saved}))
+        }
+        "saved_restore" => {
+            let snap = device_name(s(a, "value"))?;
+            let r = run_x86sim(
+                &["saved", "restore", &snap, &name, "--replace"],
+                120,
+                true,
+                None,
+            )?;
+            Ok(
+                json!({"device": canonical_id(&name), "action": action, "restored": snap, "output": s(&r, "stdout").trim()}),
+            )
+        }
         _ => Err(Error::new(
             "invalid_argument",
             format!("Unsupported simulator control action: {action}"),
         )),
     }
+}
+
+/// Device info payload for `device.info` when targeting a Linux simulator (`sim:<name>`).
+pub fn device_info(device: &str) -> Result {
+    let name = device_name(device)?;
+    let devices = list_devices_raw()?;
+    let found = devices
+        .into_iter()
+        .find(|d| s(d, "name") == name)
+        .ok_or_else(|| {
+            Error::new(
+                "device_not_found",
+                format!("No Linux Apple simulator named '{name}'"),
+            )
+            .remedy("Create one with ios.sim.create or check ios.sim.list")
+        })?;
+    let endpoints = discover_endpoints(&name).ok();
+    Ok(json!({
+        "id": canonical_id(&name),
+        "platform": "ios",
+        "kind": "simulator",
+        "simulator": true,
+        "device": found,
+        "endpoints": endpoints.map(|e| json!({
+            "model": e.model,
+            "width": e.width,
+            "height": e.height,
+            "scale": e.scale,
+            "simfb_ring": e.simfb_ring,
+            "simhid_sock": e.simhid_sock,
+        })),
+    }))
+}
+
+/// Command argv for `device.install` on a Linux simulator (`sim:<name>`).
+pub fn install_command(device: &str, app_path: &Path) -> Result<Vec<String>> {
+    let name = device_name(device)?;
+    if read_frozen_record(&name).is_some() {
+        let _ = thaw_device(&name);
+    }
+    let bin = require_binary()?;
+    Ok(vec![
+        bin.to_string_lossy().into_owned(),
+        "--phone".into(),
+        name,
+        "install".into(),
+        app_path.to_string_lossy().into_owned(),
+    ])
+}
+
+/// Command argv for `device.app` on a Linux simulator (`sim:<name>`).
+pub fn app_command(device: &str, bundle_id: &str, action: &str) -> Result<Vec<String>> {
+    let name = device_name(device)?;
+    if read_frozen_record(&name).is_some() {
+        let _ = thaw_device(&name);
+    }
+    let bin = require_binary()?;
+    let sub = match action {
+        "launch" => "launch",
+        "stop" => "terminate",
+        "uninstall" => "uninstall",
+        _ => {
+            return Err(Error::new(
+                "invalid_argument",
+                format!("Unsupported simulator app action: {action}"),
+            ));
+        }
+    };
+    Ok(vec![
+        bin.to_string_lossy().into_owned(),
+        "--phone".into(),
+        name,
+        sub.into(),
+        bundle_id.into(),
+    ])
+}
+
+/// Command argv for `device.screenshot` on a Linux simulator (`sim:<name>`).
+pub fn screenshot_command(device: &str, target: &Path) -> Result<Vec<String>> {
+    let name = device_name(device)?;
+    if read_frozen_record(&name).is_some() {
+        let _ = thaw_device(&name);
+    }
+    let bin = require_binary()?;
+    Ok(vec![
+        bin.to_string_lossy().into_owned(),
+        "--phone".into(),
+        name,
+        "screenshot".into(),
+        target.to_string_lossy().into_owned(),
+    ])
+}
+
+/// Command argv for `device.logs` on a Linux simulator (`sim:<name>`).
+pub fn logs_command(device: &str, bundle_id: &str) -> Result<Vec<String>> {
+    let name = device_name(device)?;
+    if read_frozen_record(&name).is_some() {
+        let _ = thaw_device(&name);
+    }
+    let bin = require_binary()?;
+    let mut args = vec![
+        bin.to_string_lossy().into_owned(),
+        "--phone".into(),
+        name,
+        "logs".into(),
+    ];
+    if !bundle_id.is_empty() {
+        args.push(bundle_id.into());
+        args.push("--follow".into());
+    }
+    Ok(args)
 }
 
 /// Submit a `project.run` job targeting a Linux-native iOS simulator (`sim:<name>`).

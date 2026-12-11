@@ -662,6 +662,11 @@ Rectangle {
                 }
                 AndroidDevices {id:androidLibrary;Layout.fillWidth:true;Layout.fillHeight:!panel.phone;visible:panel.selectedPlatform==="android" && !(panel.phone && !!panel.phoneDevice);workspace:panel}
                 Loader {
+                    id:appleSimulatorsLoader;Layout.fillWidth:true;Layout.leftMargin:panel.phone?Theme.mobileGutter:0;Layout.rightMargin:Layout.leftMargin;visible:panel.selectedPlatform==="ios" && !(panel.phone && !!panel.phoneDevice)
+                    active:!!panel.visited.devices && panel.selectedPlatform==="ios"
+                    sourceComponent:Component {AppleSimulators {workspace:panel}}
+                }
+                Loader {
                     id:iosResearchLoader;Layout.fillWidth:true;Layout.leftMargin:panel.phone?Theme.mobileGutter:0;Layout.rightMargin:Layout.leftMargin;visible:panel.selectedPlatform==="ios" && !(panel.phone && !!panel.phoneDevice)
                     active:!!panel.visited["ios-research"] || (!!panel.visited.devices && panel.selectedPlatform==="ios")
                     sourceComponent:Component {IosResearch {workspace:panel;guestSolo:panel.guestSolo;onGuestCloseRequested:panel.guestCloseRequested();onGuestDockRequested:panel.guestDockRequested()}}
@@ -669,7 +674,7 @@ Rectangle {
                 ListView {
                     id:deviceList;Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:Theme.px(160)
                     visible:panel.selectedPlatform==="ios" && !(panel.phone && !!panel.phoneDevice)
-                    model:panel.devices.filter(x=>x.platform===panel.selectedPlatform);clip:true;spacing:panel.phone?0:Theme.gapXs
+                    model:panel.devices.filter(x=>x.platform===panel.selectedPlatform && !x.simulator);clip:true;spacing:panel.phone?0:Theme.gapXs
                     // A phone draws each iPhone as a "Mobile / Row" that opens its page.
                     delegate:panel.phone?phoneDeviceRow:desktopDeviceRow
                     Component {id:phoneDeviceRow
