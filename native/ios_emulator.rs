@@ -413,8 +413,10 @@ fn working_image_identity(value: &str, firmware: &Value) -> Result<Value> {
     let metadata = fs::symlink_metadata(expand(value))?;
     let file = path(value, false, true)?;
     let source = fs::metadata(s(&firmware["components"]["ramdisk"], "path"))?;
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
+    let euid = unsafe { libc::geteuid() };
     if !metadata.is_file()
-        || metadata.uid() != unsafe { libc::geteuid() }
+        || metadata.uid() != euid
         || metadata.nlink() != 1
         || metadata.mode() & 0o077 != 0
         || metadata.len() == 0
@@ -902,7 +904,7 @@ impl Console {
                         Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
                         Err(e) => return Err(e.into()),
                     };
-                    let mut buffer = buffer.lock().unwrap();
+                    let mut buffer = buffer.lock().unwrap_or_else(|e| e.into_inner());
                     if buffer.len() + count > LOG_LIMIT {
                         return Err(Error::new(
                             "console_log_limit",
@@ -914,7 +916,7 @@ impl Console {
                 }
             })();
             if let Err(e) = result {
-                *failure.lock().unwrap() = Some(e);
+                *failure.lock().unwrap_or_else(|e| e.into_inner()) = Some(e);
             }
         });
         Ok(Self {
@@ -930,10 +932,11 @@ impl Console {
         })
     }
     fn poll(&mut self, script: &str) -> Result<Option<(i32, Vec<u8>)>> {
-        if let Some(error) = self.error.lock().unwrap().take() {
+        if let Some(error) = self.error.lock().unwrap_or_else(|e| e.into_inner()).take() {
             return Err(error);
         }
-        let text = String::from_utf8_lossy(&self.bytes.lock().unwrap()).replace('\r', "");
+        let text = String::from_utf8_lossy(&self.bytes.lock().unwrap_or_else(|e| e.into_inner()))
+            .replace('\r', "");
         if !self.sent && text.contains("bash-") && text.contains("# ") {
             let encoded = STANDARD.encode(script);
             let acknowledge = |index| {
@@ -1057,6 +1060,7 @@ pub fn worker(specification: &str) -> Result<()> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         toolchain::parent_bound(&mut command);
+        // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setrlimit`.
         unsafe {
             command.pre_exec(|| {
                 let limit = libc::rlimit {

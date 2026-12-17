@@ -70,8 +70,10 @@ Tests that need a toolchain, an engine or a device skip and say what they need.
 - The subject line says what changes for the user, in the imperative or as a
   plain statement; the body says why and what was measured.
 - Add a line to `CHANGELOG.md` for anything a user notices.
-- Run the checks above locally before you open a pull request. There is no hosted
-  CI, so say in the pull request what you ran.
+- Run the checks above locally before you open a pull request. Hosted GitHub
+  Actions CI runs `cargo fmt`, `cargo clippy`, `cargo test`, `cargo deny`, and
+  the headless Python/documentation checks automatically; mention any local
+  Qt desktop or device tests you also ran in the pull request.
 
 ## Rules for changes
 

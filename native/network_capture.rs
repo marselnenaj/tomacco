@@ -136,7 +136,9 @@ pub fn capture(a: &Value) -> Result {
         }
         let state = json!({"device":device,"pid":pid,"uid":uid,"bundle_id":id,"remote":remote,
             "interface":interface,"started":now()});
-        private_dir(state_file.parent().unwrap())?;
+        if let Some(parent) = state_file.parent() {
+            private_dir(parent)?;
+        }
         atomic_write(&state_file, state.to_string().as_bytes())?;
         return Ok(json!({"device":device,"action":action,"capturing":true,
             "scope":if uid.is_some() {"app"} else {"device"},"bundle_id":id,"interface":interface}));

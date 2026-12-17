@@ -90,10 +90,9 @@ fn ended_emulator(output: &Path) -> Result<Option<Value>> {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
-    if !metadata.is_file()
-        || metadata.uid() != unsafe { libc::geteuid() }
-        || metadata.len() > 1024 * 1024
-    {
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
+    let euid = unsafe { libc::geteuid() };
+    if !metadata.is_file() || metadata.uid() != euid || metadata.len() > 1024 * 1024 {
         return Err(Error::new(
             "invalid_report_path",
             "Guest completion receipt must be an owned regular file of at most 1 MiB",
@@ -1126,6 +1125,7 @@ fn call_with_deadline(a: &Value, shared_deadline: Option<Instant>) -> Result {
         .parent()
         .ok_or_else(|| Error::new("invalid_control_socket", "Missing private socket directory"))?;
     let metadata = fs::symlink_metadata(parent)?;
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
     let owner = unsafe { libc::geteuid() };
     if s(control, "protocol") != "tomacco-vsock-json-v1"
         || control["port"] != 1339

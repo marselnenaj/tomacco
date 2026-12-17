@@ -520,6 +520,7 @@ fn discover_simulator_cgroup(name: &str) -> Result<(PathBuf, String)> {
         .filter(|s| s.starts_with("x86sim-") && s.ends_with(".scope"));
 
     if let Some(scope) = scope_name {
+        // SAFETY: `geteuid` has no preconditions and always succeeds.
         let uid = unsafe { libc::geteuid() };
         let candidates = [
             format!("user.slice/user-{uid}.slice/user@{uid}.service/app.slice/{scope}"),

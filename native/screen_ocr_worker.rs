@@ -28,6 +28,7 @@ impl Library {
 }
 impl Drop for Library {
     fn drop(&mut self) {
+        // SAFETY: `self.0` is a valid handle returned by `dlopen` and closed once on `Drop`.
         unsafe {
             libc::dlclose(self.0);
         }
@@ -112,10 +113,12 @@ impl Api {
         })
     }
     fn version(&self) -> Option<&[u8]> {
+        // SAFETY: `self.version` is a resolved Tesseract C API function pointer kept alive by `self._tess`.
         let p = unsafe { (self.version)() };
         if p.is_null() {
             None
         } else {
+            // SAFETY: `TessVersion` returns a static NUL-terminated C string when non-null.
             Some(unsafe { CStr::from_ptr(p) }.to_bytes())
         }
     }
@@ -130,6 +133,7 @@ impl<'a> Engine<'a> {
             return None;
         }
         let language = CString::new(language).ok()?;
+        // SAFETY: `api.create` is a valid resolved `TessBaseAPICreate` symbol.
         let handle = unsafe { (api.create)() };
         if handle.is_null() {
             return None;
@@ -137,9 +141,11 @@ impl<'a> Engine<'a> {
         let this = Self { api, handle };
         // A null datapath preserves Tesseract's compiled default and the
         // worker-inherited TESSDATA_PREFIX, rather than guessing a distro path.
+        // SAFETY: `handle` is non-null from `api.create`, `language` is a live NUL-terminated CString.
         if unsafe { (api.init)(handle, std::ptr::null(), language.as_ptr()) } != 0 {
             return None;
         }
+        // SAFETY: `handle` is an initialized Tesseract engine instance.
         unsafe { (api.psm)(handle, 11) };
         Some(this)
     }
@@ -149,12 +155,15 @@ impl<'a> Engine<'a> {
         };
         let api = self.api;
         let started = std::time::Instant::now();
+        // SAFETY: `name` is a live NUL-terminated path for Leptonica `pixRead`.
         let mut pix = unsafe { (api.pix_read)(name.as_ptr()) };
         if pix.is_null() {
             return (1, vec![]);
         }
+        // SAFETY: `api.monitor_create` is a resolved Tesseract C API constructor.
         let monitor = unsafe { (api.monitor_create)() };
         if monitor.is_null() {
+            // SAFETY: `pix` is non-null and owned by this function.
             unsafe { (api.pix_destroy)(&mut pix) };
             return (1, vec![]);
         }
@@ -187,6 +196,7 @@ impl<'a> Engine<'a> {
                 }
             }
         };
+        // SAFETY: `self.handle`, `pix`, and `monitor` are live handles owned by this scope and released once.
         unsafe {
             (api.clear)(self.handle);
             (api.pix_destroy)(&mut pix);
@@ -197,6 +207,7 @@ impl<'a> Engine<'a> {
 }
 impl Drop for Engine<'_> {
     fn drop(&mut self) {
+        // SAFETY: `self.handle` is a live Tesseract handle and `self.api` keeps the shared library loaded.
         unsafe {
             (self.api.delete)(self.handle);
         }
@@ -222,6 +233,7 @@ pub(super) fn run(language: &str) -> i32 {
         rlim_cur: 512 * 1024 * 1024,
         rlim_max: 512 * 1024 * 1024,
     };
+    // SAFETY: `limit` is a valid initialized `libc::rlimit` struct for `RLIMIT_AS`.
     if unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) } != 0 {
         return 1;
     }

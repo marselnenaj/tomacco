@@ -781,6 +781,7 @@ fn clones_into(source: &Path, installs: &Path) -> bool {
     else {
         return false;
     };
+    // SAFETY: both `output` and `input` are valid open file descriptors for Linux `FICLONE` ioctl.
     unsafe { libc::ioctl(output.as_file().as_raw_fd(), 0x40049409, input.as_raw_fd()) == 0 }
 }
 
@@ -788,7 +789,9 @@ fn clones_into(source: &Path, installs: &Path) -> bool {
 pub(super) fn free_bytes(path: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let name = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `libc::statvfs` is a plain C struct for which all-zeros is a valid initial state.
     let mut space: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `name` is a valid NUL-terminated CString and `space` is a valid writable `statvfs`.
     (unsafe { libc::statvfs(name.as_ptr(), &mut space) } == 0)
         .then(|| space.f_bavail as u64 * space.f_frsize as u64)
 }
@@ -800,7 +803,9 @@ fn may_clone(path: &Path) -> bool {
     let Ok(name) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
         return false;
     };
+    // SAFETY: `libc::statfs` is a plain C struct for which all-zeros is a valid initial state.
     let mut info: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `name` is a valid NUL-terminated CString and `info` is a valid writable `statfs`.
     if unsafe { libc::statfs(name.as_ptr(), &mut info) } != 0 {
         return false;
     }
@@ -1007,6 +1012,7 @@ fn remove_copy(installs: &Path, copy: &Path) -> std::result::Result<(), String> 
         if (opened.dev(), opened.ino()) != (meta.dev(), meta.ino()) {
             return Err(format!("{} changed during cleanup", name.display()));
         }
+        // SAFETY: `file` is a live open file descriptor valid for non-blocking `flock`.
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
             return Err("in use by a running guest; stop it first".into());
         }
@@ -2093,10 +2099,9 @@ mod cleanup_tests {
         let busy = copy(&installs, "guest-install-2");
         let held = File::open(busy.join("system.raw")).unwrap();
         use std::os::fd::AsRawFd;
-        assert_eq!(
-            unsafe { libc::flock(held.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) },
-            0
-        );
+        // SAFETY: `held` is a live open file descriptor valid for non-blocking `flock`.
+        let lock_res = unsafe { libc::flock(held.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+        assert_eq!(lock_res, 0);
         let refused = remove_copy(&installs, &busy).unwrap_err();
         assert!(refused.contains("in use"), "{refused}");
         assert!(busy.join("system.raw").exists());

@@ -31,3 +31,5 @@ build-container/
 
 # Working notes of agent sessions (i18n progress and checkpoints), not part of the project.
 .scratch/
+docs/flows/
+docs/*-progress.json

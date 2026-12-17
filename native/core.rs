@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -208,6 +209,7 @@ fn account_home() -> Option<PathBuf> {
         // the call and its length is passed exactly. getpwuid_r is reentrant.
         let mut passwd: libc::passwd = unsafe { std::mem::zeroed() };
         let mut result: *mut libc::passwd = std::ptr::null_mut();
+        // SAFETY: `passwd`, `buffer`, and `result` are valid writable buffers for `getpwuid_r`.
         let code = unsafe {
             libc::getpwuid_r(
                 libc::geteuid(),
@@ -349,10 +351,9 @@ pub fn private_runtime_dir(path: &Path) -> Result<()> {
     }
     let metadata = fs::symlink_metadata(path)?;
     // SAFETY: geteuid has no preconditions.
-    if !metadata.is_dir()
-        || metadata.uid() != unsafe { libc::geteuid() }
-        || metadata.mode() & 0o077 != 0
-    {
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
+    let euid = unsafe { libc::geteuid() };
+    if !metadata.is_dir() || metadata.uid() != euid || metadata.mode() & 0o077 != 0 {
         return Err(Error::new(
             "unsafe_runtime_directory",
             format!(
@@ -631,7 +632,10 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
     }
     match kind {
         "object" => {
-            let count = value.as_object().unwrap().len() as u64;
+            let map = value
+                .as_object()
+                .ok_or_else(|| fail(format!("{name} must be an object")))?;
+            let count = map.len() as u64;
             if count < schema["minProperties"].as_u64().unwrap_or(0)
                 || count > schema["maxProperties"].as_u64().unwrap_or(10000)
             {
@@ -639,7 +643,7 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
             }
             // Unknown keys come first: a misspelt required argument is
             // answered with its spelling, not as missing.
-            for key in value.as_object().unwrap().keys() {
+            for key in map.keys() {
                 if schema["properties"].get(key).is_none()
                     && schema["additionalProperties"] == false
                 {
@@ -663,7 +667,7 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
                     }
                 }
             }
-            for (key, item) in value.as_object().unwrap() {
+            for (key, item) in map {
                 if let Some(spec) = schema["properties"].get(key) {
                     validate(item, spec, &format!("{name}.{key}"))?;
                 } else if schema["additionalProperties"].is_object() {
@@ -676,7 +680,9 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
             }
         }
         "array" => {
-            let items = value.as_array().unwrap();
+            let items = value
+                .as_array()
+                .ok_or_else(|| fail(format!("{name} must be an array")))?;
             let len = items.len() as u64;
             if len < schema["minItems"].as_u64().unwrap_or(0)
                 || len > schema["maxItems"].as_u64().unwrap_or(10000)
@@ -697,7 +703,9 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
             }
         }
         "string" => {
-            let s = value.as_str().unwrap();
+            let s = value
+                .as_str()
+                .ok_or_else(|| fail(format!("{name} must be a string")))?;
             let len = s.chars().count() as u64;
             if s.contains('\0')
                 || len > schema["maxLength"].as_u64().unwrap_or(100000)
@@ -710,7 +718,9 @@ pub fn validate(value: &Value, schema: &Value, name: &str) -> Result<()> {
             }
         }
         "integer" | "number" => {
-            let n = value.as_f64().unwrap();
+            let n = value
+                .as_f64()
+                .ok_or_else(|| fail(format!("{name} must be a number")))?;
             if n < schema["minimum"].as_f64().unwrap_or(f64::NEG_INFINITY)
                 || n > schema["maximum"].as_f64().unwrap_or(f64::INFINITY)
             {
@@ -783,7 +793,9 @@ pub fn artifact(path: &Path, started: f64) -> Result {
 pub struct Lock(File);
 impl Lock {
     pub fn open(path: &Path) -> Result<Self> {
-        private_dir(path.parent().unwrap())?;
+        if let Some(parent) = path.parent() {
+            private_dir(parent)?;
+        }
         Ok(Self(
             OpenOptions::new().create(true).append(true).open(path)?,
         ))
@@ -933,6 +945,7 @@ mod directory_tests {
         let directory = parent.path().join("a/b/data");
         let created = private_dir(&directory);
         let log = private_file(&directory.join("job.log"), false);
+        // SAFETY: restores the previous process umask saved above.
         unsafe { libc::umask(previous) };
         created.unwrap();
         assert_eq!(fs::metadata(&directory).unwrap().mode() & 0o777, 0o700);

@@ -830,7 +830,9 @@ fn android_target(project: &Value, a: &Value) -> Result<(String, String)> {
 }
 fn write(root: &Path, relative: &str, content: &str) -> Result<()> {
     let file = root.join(relative);
-    fs::create_dir_all(file.parent().unwrap())?;
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent)?;
+    }
     fs::write(file, content)?;
     Ok(())
 }
@@ -865,7 +867,9 @@ pub fn create(a: &Value) -> Result {
             format!("Choose a new directory: {}", target.display()),
         ));
     }
-    fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let bundle = format!("{organization}.{}", name.to_lowercase());
     if kind == "flutter" {
         return jobs::submit(

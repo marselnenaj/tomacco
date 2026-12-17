@@ -108,7 +108,9 @@ pub fn prepare(a: &Value) -> Result {
         "--output".into(),
         output.to_string_lossy().into_owned(),
     ];
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let stage = tempfile::Builder::new()
         .prefix(".tomacco-pmp-")
         .tempdir_in(output.parent().unwrap())?;
@@ -572,6 +574,7 @@ pub fn worker(file: &str) -> Result<()> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         toolchain::parent_bound(&mut command);
+        // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setrlimit`.
         unsafe {
             command.pre_exec(|| {
                 let limit = libc::rlimit {

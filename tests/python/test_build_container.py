@@ -73,6 +73,8 @@ class Dockerfile(unittest.TestCase):
 
     def test_the_image_runs_tomaccoctl_as_an_unprivileged_user_with_its_data_on_a_volume(self):
         self.assertEqual(re.findall(r"(?m)^USER (\S+)$", DOCKERFILE)[-1], "tomacco")
+        self.assertRegex(DOCKERFILE, r'(?m)^HEALTHCHECK\b')
+        self.assertIn('CMD ["tomaccoctl", "--version"]', DOCKERFILE)
         self.assertIn('ENTRYPOINT ["/usr/bin/tini", "--", "tomaccoctl"]', DOCKERFILE)
         self.assertIn('VOLUME ["/data"]', DOCKERFILE)
         self.assertIn("TOMACCO_HOME=/data/tomacco", DOCKERFILE)

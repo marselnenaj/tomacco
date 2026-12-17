@@ -1,4 +1,5 @@
 //! Typed Xcode, Simulator, Instruments and App Store operations on an SSH Mac.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{core::*, jobs, remote, toolchain as tc};
 use serde_json::{Value, json};
 use std::path::{Component, Path};
@@ -28,27 +29,38 @@ fn command(config: &Value, args: &[String]) -> Result<Vec<String>> {
 }
 fn rsync(config: &Value, source: &str, dest: &Path) -> Result<Vec<String>> {
     let rsync = tc::which("rsync").ok_or_else(|| Error::new("tool_missing", "Install rsync"))?;
-    Ok(vec![
-        rsync.to_string_lossy().into_owned(),
-        "-a".into(),
-        "--protect-args".into(),
-        "-e".into(),
-        "ssh -o BatchMode=yes -o ConnectTimeout=10".into(),
+    Ok(remote::rsync_fetch_argv(
+        &rsync.to_string_lossy(),
         format!(
             "{}:{}/{}",
             s(config, "host"),
             s(config, "directory"),
             relative(source)?
         ),
-        dest.to_string_lossy().into_owned(),
-    ])
+        dest,
+    ))
 }
 fn sync(config: &Value, local: &str) -> Result<Vec<Value>> {
     let root = path(local, true, true)?;
     let rsync = tc::which("rsync").ok_or_else(|| Error::new("tool_missing", "Install rsync"))?;
+    let sync_argv = remote::rsync_sync_argv(
+        &rsync.to_string_lossy(),
+        &[
+            ".git",
+            ".env*",
+            ".tooling",
+            ".gradle",
+            "node_modules",
+            "build",
+            ".dart_tool",
+            ".tomacco",
+        ],
+        format!("{}/", root.display()),
+        format!("{}:{}/", s(config, "host"), s(config, "directory")),
+    );
     Ok(vec![
         json!({"argv":remote::ssh(config,&format!("mkdir -p -- {}",shell_quote(s(config,"directory"))))?}),
-        json!({"argv":[rsync,"-az","--protect-args","--exclude=.git","--exclude=.env*","--exclude=.tooling","--exclude=.gradle","--exclude=node_modules","--exclude=build","--exclude=.dart_tool","--exclude=.tomacco","-e","ssh -o BatchMode=yes -o ConnectTimeout=10",format!("{}/",root.display()),format!("{}:{}/",s(config,"host"),s(config,"directory"))]}),
+        json!({"argv":sync_argv}),
     ])
 }
 pub fn handle(op: &str, a: &Value) -> Result {
@@ -190,7 +202,7 @@ pub fn handle(op: &str, a: &Value) -> Result {
             let transfer =
                 tc::which("rsync").ok_or_else(|| Error::new("tool_missing", "Install rsync"))?;
             let remote_options = format!("{output}/ExportOptions.plist");
-            steps.push(json!({"argv":[transfer,"-a","--protect-args","-e","ssh -o BatchMode=yes -o ConnectTimeout=10",options,format!("{}:{}/{remote_options}",s(&config,"host"),s(&config,"directory"))]}));
+            steps.push(json!({"argv":[transfer,"-rt","--no-links","--no-specials","--no-devices","--protect-args","-e",remote::RSYNC_SSH_COMMAND,options,format!("{}:{}/{remote_options}",s(&config,"host"),s(&config,"directory"))]}));
             let export = format!("{output}/Export");
             let mut args = argv(&[
                 "xcodebuild",

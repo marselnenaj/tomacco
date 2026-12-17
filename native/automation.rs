@@ -1,6 +1,7 @@
 //! Semantic native Android actions and durable, device-serialized scenario
 //! runs, on Android devices and on the virtual iPhone; USB iPhone scenario
 //! steps are in iphone_automation.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::ios_emulator::ui_testing;
 use crate::{core::*, devices, jobs, toolchain};
 use serde_json::{Value, json};
@@ -29,10 +30,17 @@ pub fn select(xml: &str, selector: &Value) -> Result<Vec<Value>> {
     }
     let tree = roxmltree::Document::parse(xml)
         .map_err(|e| Error::new("invalid_hierarchy", e.to_string()))?;
-    let bounds = regex::Regex::new(r"^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$").unwrap();
+    let bounds =
+        regex::Regex::new(r"^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$").expect("valid bounds regex");
     let mut matches = Vec::new();
     for node in tree.descendants().filter(|n| n.has_tag_name("node")) {
-        let matches_selector = selector.as_object().unwrap().iter().all(|(key, value)| {
+        let Some(selector_map) = selector.as_object() else {
+            return Err(Error::new(
+                "invalid_argument",
+                "Selector must be a JSON object",
+            ));
+        };
+        let matches_selector = selector_map.iter().all(|(key, value)| {
             let attribute = match key.as_str() {
                 "resource_id" => "resource-id",
                 "description" => "content-desc",
@@ -156,7 +164,9 @@ pub fn action(a: &Value) -> Result {
     let mut query = a.clone();
     query["state"] = json!("present");
     let result = find(&query)?;
-    let matches = result["matches"].as_array().unwrap();
+    let matches = result["matches"]
+        .as_array()
+        .ok_or_else(|| Error::new("invalid_response", "Missing matches array from find"))?;
     if matches.len() != 1 {
         return Err(Error::new(
             "ambiguous_selector",
@@ -246,7 +256,10 @@ pub fn check_scenario(scenario: &Value) -> Result<()> {
         &json!({"type":"object","additionalProperties":false,"required":["name","steps"],"properties":{"name":{"type":"string","minLength":1,"maxLength":150},"retries":{"type":"integer","minimum":0,"maximum":5},"budget":crate::perf::budget_schema(),"steps":{"type":"array","minItems":1,"maxItems":500,"items":step_schema()}}}),
         "scenario",
     )?;
-    for step in scenario["steps"].as_array().unwrap() {
+    let steps_arr = scenario["steps"]
+        .as_array()
+        .ok_or_else(|| Error::new("invalid_argument", "Scenario steps must be an array"))?;
+    for step in steps_arr {
         if s(step, "action") == "fill" && step.get("text").is_none() {
             return Err(Error::new("invalid_argument", "A fill step requires text"));
         }
@@ -562,10 +575,16 @@ pub fn lint(a: &Value) -> Result {
 /// element, a point off the screen or a malformed key.
 fn lint_steps(scenario: &Value, xml: &str) -> (Vec<Value>, Vec<Value>) {
     let size = crate::recorder::screen(xml);
-    let key = regex::Regex::new(r"^(?:KEYCODE_[A-Z0-9_]+|[0-9]{1,4})$").unwrap();
+    let key =
+        regex::Regex::new(r"^(?:KEYCODE_[A-Z0-9_]+|[0-9]{1,4})$").expect("valid keycode regex");
     let mut steps = Vec::new();
     let mut findings = Vec::new();
-    for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+    for (index, step) in scenario["steps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
         let action = s(step, "action");
         let mut finding = |severity: &str, code: &str, message: String| {
             findings.push(json!({"step":index,"action":action,"label":step["label"],"severity":severity,"code":code,"message":message}));
@@ -690,7 +709,7 @@ pub fn worker(file: &str) -> Result<()> {
             });
             result["scenario"] = scenario["name"].clone();
             result["scenario_index"] = json!(index);
-            let mut done = partial.lock().unwrap();
+            let mut done = partial.lock().unwrap_or_else(|e| e.into_inner());
             done.push(result.clone());
             let _ = atomic_json(
                 &directory.join("report.json"),
@@ -771,7 +790,9 @@ fn schedule(
                     scope.spawn(move || {
                         let mut mine = Vec::new();
                         loop {
-                            let Some(index) = queue.lock().unwrap().pop_front() else {
+                            let Some(index) =
+                                queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front()
+                            else {
                                 break;
                             };
                             let result =
@@ -1019,7 +1040,10 @@ pub fn run_device(
         } else {
             String::new()
         };
-        for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+        let scenario_steps = scenario["steps"]
+            .as_array()
+            .ok_or_else(|| Error::new("invalid_argument", "Scenario steps must be an array"))?;
+        for (index, step) in scenario_steps.iter().enumerate() {
             let begin = Instant::now();
             let mut args = step.clone();
             args["device"] = json!(device);
@@ -1108,8 +1132,10 @@ pub fn run_device(
                 } else {
                     screenshot(device, &failure)
                 };
-                steps.last_mut().unwrap()["failure_capture"] =
-                    capture.unwrap_or_else(|e| json!({"error":e.value()}));
+                if let Some(last) = steps.last_mut() {
+                    last["failure_capture"] =
+                        capture.unwrap_or_else(|e| json!({"error":e.value()}));
+                }
                 return Err(error);
             }
         }

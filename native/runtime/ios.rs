@@ -1,4 +1,5 @@
 //! Apple Simulator transport: idb gRPC over a private SSH-forwarded Unix socket.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use crate::remote;
 use tokio_stream::wrappers::ReceiverStream;
@@ -58,7 +59,10 @@ async fn client(socket: PathBuf) -> Result<Client> {
 pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Ios> {
     let config = remote::workspace(s(a, "remote"))?;
     let device = identifier(s(a, "device"), "Simulator UUID", Some("[A-Fa-f0-9-]{36}"))?;
-    let session = dir.file_name().unwrap().to_string_lossy();
+    let session = dir
+        .file_name()
+        .map(|n| n.to_string_lossy())
+        .unwrap_or_default();
     let remote_dir = format!("/tmp/tomacco-live-{session}");
     let remote_socket = format!("{remote_dir}/idb.sock");
     let local = super::sockets()?.join(format!("{session}-idb.sock"));
@@ -92,6 +96,8 @@ cat >/dev/null
         "-o",
         "ConnectTimeout=10",
         "-o",
+        "ForwardAgent=no",
+        "-o",
         "ServerAliveInterval=10",
         "-o",
         "ServerAliveCountMax=2",
@@ -121,7 +127,12 @@ cat >/dev/null
         .build()?;
     let deadline = Instant::now() + Duration::from_secs(75);
     let connection = loop {
-        if shared.lock().unwrap().stopped.load(Ordering::Relaxed) {
+        if shared
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .stopped
+            .load(Ordering::Relaxed)
+        {
             let _ = fs::remove_file(&local);
             return Err(Error::new("runtime_stopped", "Connection was cancelled"));
         }
@@ -198,7 +209,7 @@ fn initialize(
     } else {
         screen.height as f64 / screen.density
     };
-    shared.lock().unwrap().update(json!({"name":target.name,"os_version":target.os_version,"architecture":target.architecture,"width":screen.width,"height":screen.height,"points_width":points_w,"points_height":points_h,"density":screen.density,"codec":"h264","transport":"ssh/idb","simulator":true,"fps_limit":n(a,"fps")}))?;
+    shared.lock().unwrap_or_else(|e| e.into_inner()).update(json!({"name":target.name,"os_version":target.os_version,"architecture":target.architecture,"width":screen.width,"height":screen.height,"points_width":points_w,"points_height":points_h,"density":screen.density,"codec":"h264","transport":"ssh/idb","simulator":true,"fps_limit":n(a,"fps")}))?;
     let (tx, rx) = tokio::sync::mpsc::channel(2);
     let response = rt.block_on(async {
         tx.send(VideoStreamRequest {
@@ -232,11 +243,13 @@ fn initialize(
                         })),
                 })) => {
                     let (config, key) = nal_flags(&data);
-                    hub.lock().unwrap().video(data, config, key);
+                    hub.lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .video(data, config, key);
                 }
                 Ok(Some(_)) => (),
                 result => {
-                    let mut h = hub.lock().unwrap();
+                    let mut h = hub.lock().unwrap_or_else(|e| e.into_inner());
                     if !h.stopped.load(Ordering::Relaxed) {
                         let message = result
                             .err()
@@ -294,7 +307,7 @@ fn key(code: u64, direction: i32) -> HidEvent {
 }
 impl Ios {
     fn point(&self, a: &Value, x: &str, y: &str) -> Point {
-        let h = self.shared.lock().unwrap();
+        let h = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         let width = a["width"].as_f64().unwrap_or(number(&h.state, "width"));
         let height = a["height"].as_f64().unwrap_or(number(&h.state, "height"));
         let density = number(&h.state, "density");
@@ -472,7 +485,7 @@ impl Device for Ios {
         Ok(json!({"platform":"ios","tree":serde_json::from_str::<Value>(&value.json)?}))
     }
     fn geometry(&mut self) -> Result {
-        let h = self.shared.lock().unwrap();
+        let h = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         let (width, height) = (n(&h.state, "width") as u32, n(&h.state, "height") as u32);
         let (points_w, points_h, density) = (
             h.state["points_width"].clone(),
@@ -617,7 +630,10 @@ mod tests {
         async fn hid(&self, request: Request<tonic::Streaming<HidEvent>>) -> Reply<HidResponse> {
             let mut events = request.into_inner();
             while let Some(event) = events.message().await? {
-                self.events.lock().unwrap().push(event)
+                self.events
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(event)
             }
             Ok(Response::new(HidResponse {}))
         }
@@ -641,7 +657,10 @@ mod tests {
             &self,
             request: Request<AccessibilityActionRequest>,
         ) -> Reply<AccessibilityActionResponse> {
-            self.values.lock().unwrap().push(request.into_inner());
+            self.values
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(request.into_inner());
             Ok(Response::new(AccessibilityActionResponse {}))
         }
     }
@@ -694,7 +713,11 @@ mod tests {
         device
             .input(&json!({"action":"tap","x":0.5,"y":0.5}))
             .unwrap();
-        let events = observed.events.lock().unwrap().clone();
+        let events = observed
+            .events
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         assert_eq!(events.len(), 2);
         let Some(hid_event::Event::Press(press)) = &events[0].event else {
             panic!("expected touch")
@@ -708,14 +731,25 @@ mod tests {
         device
             .input(&json!({"action":"text","text":"Az!"}))
             .unwrap();
-        let before = observed.events.lock().unwrap().len();
+        let before = observed
+            .events
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .len();
         assert!(device.input(&json!({"action":"text","text":"Ä"})).is_err());
-        assert_eq!(observed.events.lock().unwrap().len(), before);
+        assert_eq!(
+            observed
+                .events
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            before
+        );
         device
             .input(&json!({"action":"fill","x":0.25,"y":0.75,"text":"Grüße 日本 🎵"}))
             .unwrap();
         assert!(
-            matches!(&observed.values.lock().unwrap()[0].action,Some(accessibility_action_request::Action::SetValue(value)) if value.value=="Grüße 日本 🎵")
+            matches!(&observed.values.lock().unwrap_or_else(|e| e.into_inner())[0].action,Some(accessibility_action_request::Action::SetValue(value)) if value.value=="Grüße 日本 🎵")
         );
         assert_eq!(device.hierarchy().unwrap()["tree"][0]["label"], "Settings");
         let capture = temp.path().join("capture.png");
@@ -727,11 +761,15 @@ mod tests {
             .input(&json!({"action":"tap","x":0.5,"y":0.5,"width":2532,"height":1170}))
             .unwrap();
         let deadline = Instant::now() + Duration::from_secs(3);
-        while n(&shared.lock().unwrap().state, "packets") < 4 {
+        while n(
+            &shared.lock().unwrap_or_else(|e| e.into_inner()).state,
+            "packets",
+        ) < 4
+        {
             assert!(Instant::now() < deadline);
             thread::sleep(Duration::from_millis(10));
         }
-        let hub = shared.lock().unwrap();
+        let hub = shared.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(hub.config.len(), 2);
         assert_eq!(hub.gop.len(), 2);
         assert_eq!(hub.state["width"], 1170);

@@ -198,7 +198,9 @@ pub fn prepare(a: &Value) -> Result {
                 .into_owned(),
         ]);
     }
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let stage = tempfile::Builder::new()
         .prefix(".tomacco-ios-prepare-")
         .tempdir_in(output.parent().unwrap())?;
@@ -345,7 +347,7 @@ fn clone_image(source: &Path, destination: &Path) -> Result<()> {
         .create_new(true)
         .mode(0o600)
         .open(destination)?;
-    // Linux FICLONE creates an independent copy-on-write image, never a hardlink.
+    // SAFETY: both `output` and `input` are valid open file descriptors for Linux `FICLONE` ioctl.
     if unsafe { libc::ioctl(output.as_raw_fd(), 0x40049409, input.as_raw_fd()) } != 0 {
         std::io::copy(&mut input, &mut output)?;
     }
@@ -406,13 +408,13 @@ impl Serial {
                             }
                             let allowed = count.min(limit.saturating_sub(size));
                             if let Err(error) = file.write_all(&data[..allowed]) {
-                                progress.lock().unwrap().error =
+                                progress.lock().unwrap_or_else(|e| e.into_inner()).error =
                                     Some(("research_serial_io", format!("{name}: {error}")));
                                 discard = true;
                                 continue;
                             }
                             size += allowed;
-                            let mut state = progress.lock().unwrap();
+                            let mut state = progress.lock().unwrap_or_else(|e| e.into_inner());
                             state.size = size;
                             if name == "console" && state.error.is_none() {
                                 for byte in &data[..allowed] {
@@ -441,7 +443,7 @@ impl Serial {
                         Err(error) => {
                             progress
                                 .lock()
-                                .unwrap()
+                                .unwrap_or_else(|e| e.into_inner())
                                 .error
                                 .get_or_insert(("research_serial_io", format!("{name}: {error}")));
                             break;
@@ -456,7 +458,7 @@ impl Serial {
         })
     }
     fn size(&self) -> Result<usize> {
-        let state = self.state.lock().unwrap();
+        let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((code, message)) = &state.error {
             return Err(Error::new(code, message.clone()));
         }
@@ -585,6 +587,7 @@ pub fn worker(file: &str) -> Result<()> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         toolchain::parent_bound(&mut command);
+        // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setrlimit`.
         unsafe {
             command.pre_exec(|| {
                 let limit = libc::rlimit {

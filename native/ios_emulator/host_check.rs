@@ -502,12 +502,15 @@ pub(crate) fn physical_cores(sys: &Path, allowed: &[usize]) -> Option<usize> {
 /// The CPUs this process may run on.
 fn allowed_cpus() -> Vec<usize> {
     // SAFETY: a zeroed cpu_set_t is a valid empty set for sched_getaffinity.
+    // SAFETY: `cpu_set_t` is an opaque C bitmask for which zero-initialization is valid.
     let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    // SAFETY: `set` has exact size `size_of::<cpu_set_t>()` for `sched_getaffinity` on pid 0.
     if unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) } != 0
     {
         return Vec::new();
     }
     (0..libc::CPU_SETSIZE as usize)
+        // SAFETY: `*cpu` is strictly `< CPU_SETSIZE` and `set` was initialized by `sched_getaffinity`.
         .filter(|cpu| unsafe { libc::CPU_ISSET(*cpu, &set) })
         .collect()
 }

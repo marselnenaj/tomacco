@@ -8,6 +8,7 @@
 //! a phone starts to mirror (which takes the receiver's AirPlay PIN). Outside
 //! it the advertisement is not discoverable and every pairing is refused; a
 //! phone paired before still connects.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
@@ -32,11 +33,11 @@ impl Window {
         Window(Arc::new(Mutex::new(Instant::now() + span)))
     }
     fn is_open(&self) -> bool {
-        Instant::now() < *self.0.lock().unwrap()
+        Instant::now() < *self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
     /// Opens the window again for PAIRING_WINDOW from now.
     fn reopen(&self) {
-        *self.0.lock().unwrap() = Instant::now() + PAIRING_WINDOW;
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now() + PAIRING_WINDOW;
     }
 }
 
@@ -675,7 +676,10 @@ async fn serve(
             "/org/bluez",
             Some("org.bluez.AgentManager1"),
             "RegisterAgent",
-            &(ObjectPath::try_from(AGENT).unwrap(), "NoInputNoOutput"),
+            &(
+                ObjectPath::try_from(AGENT).expect("valid static AGENT path"),
+                "NoInputNoOutput",
+            ),
         )
         .await
         .map_err(bus)?;
@@ -687,7 +691,7 @@ async fn serve(
             "/org/bluez",
             Some("org.bluez.AgentManager1"),
             "RequestDefaultAgent",
-            &(ObjectPath::try_from(AGENT).unwrap(),),
+            &(ObjectPath::try_from(AGENT).expect("valid static AGENT path"),),
         )
         .await;
     log_line(
@@ -734,7 +738,10 @@ async fn serve(
             adapter.as_str(),
             Some("org.bluez.GattManager1"),
             "RegisterApplication",
-            &(ObjectPath::try_from(APP).unwrap(), &no_options),
+            &(
+                ObjectPath::try_from(APP).expect("valid static APP path"),
+                &no_options,
+            ),
         )
         .await
         .map_err(bus)?;
@@ -744,7 +751,10 @@ async fn serve(
             adapter.as_str(),
             Some("org.bluez.LEAdvertisingManager1"),
             "RegisterAdvertisement",
-            &(ObjectPath::try_from(ADVERTISEMENT).unwrap(), &no_options),
+            &(
+                ObjectPath::try_from(ADVERTISEMENT).expect("valid static ADVERTISEMENT path"),
+                &no_options,
+            ),
         )
         .await
         .map_err(bus)?;

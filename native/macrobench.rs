@@ -975,7 +975,9 @@ pub fn baseline_install(a: &Value) -> Result {
             fs::copy(&destination, &old)?;
             backup = json!(old);
         }
-        fs::create_dir_all(destination.parent().unwrap())?;
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent)?;
+        }
         atomic_write(&destination, text.as_bytes())?;
     }
     Ok(json!({

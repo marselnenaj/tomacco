@@ -1,5 +1,6 @@
 //! Physical iPhone runtime on Linux: private USB forwards and WebDriverAgent.
 //! WDA's MJPEG frames are decoded directly by Qt, without video re-encoding.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use http_body_util::{BodyExt, Full};
@@ -221,7 +222,9 @@ impl Multipart {
                 self.buffer.drain(..end + 4);
                 self.length = Some(length);
             }
-            let length = self.length.unwrap();
+            let Some(length) = self.length else {
+                break;
+            };
             if self.buffer.len() < length {
                 break;
             }
@@ -608,7 +611,12 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Iphone> {
     let http = Http { port };
     let deadline = Instant::now() + Duration::from_secs(70);
     loop {
-        if shared.lock().unwrap().stopped.load(Ordering::Relaxed) {
+        if shared
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .stopped
+            .load(Ordering::Relaxed)
+        {
             return Err(err("iPhone connection cancelled"));
         }
         if let Some(status) = processes[0].0.try_wait()? {
@@ -664,8 +672,8 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Iphone> {
         "animationCoolOffTimeout":0,"waitForIdleTimeout":0}})))?;
     device.dimensions()?;
     let png = device.screenshot()?;
-    let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
-    let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
+    let width = u32::from_be_bytes([png[16], png[17], png[18], png[19]]);
+    let height = u32::from_be_bytes([png[20], png[21], png[22], png[23]]);
     let product = product_type(s(a, "device"));
     let profile = profile_for(&crate::catalog::builtin(), &product);
     let mut details = json!({"name":profile.as_ref().map_or("iPhone / iPad",|p|s(p,"name")),"transport":"usb/wda","codec":"mjpeg","width":width,"height":height,"point_width":device.width,"point_height":device.height,"runner_bundle_id":bundle,"mac_required":false});
@@ -676,7 +684,10 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Iphone> {
         details["profile_id"] = profile["id"].clone();
         details["profile_source"] = json!("product-type");
     }
-    shared.lock().unwrap().update(details)?;
+    shared
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .update(details)?;
     let stream = device
         .rt
         .block_on(Http { port: video_port }.request("GET", "/", None))?;
@@ -703,12 +714,12 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Iphone> {
                                 epoch.fetch_add(1, Ordering::Relaxed);
                                 let _ = shared
                                     .lock()
-                                    .unwrap()
+                                    .unwrap_or_else(|e| e.into_inner())
                                     .update(json!({"width":size.0,"height":size.1,"geometry_epoch":epoch.load(Ordering::Relaxed)}));
                             }
                             frame_size = Some(size);
                         }
-                        shared.lock().unwrap().video(jpeg, false, true);
+                        shared.lock().unwrap_or_else(|e| e.into_inner()).video(jpeg, false, true);
                     }
                 }
             }
@@ -716,7 +727,7 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Iphone> {
         }
         .await;
         if let Err(error) = result {
-            let mut hub = shared.lock().unwrap();
+            let mut hub = shared.lock().unwrap_or_else(|e| e.into_inner());
             let _ = hub.update(json!({"error":error.message}));
             hub.stopped.store(true, Ordering::Relaxed);
         }
@@ -754,7 +765,9 @@ impl Device for Iphone {
                 point["duration"] = json!(if phase == "down" {
                     0
                 } else {
-                    self.last_touch.unwrap().elapsed().as_millis().min(1000) as u64
+                    self.last_touch
+                        .map(|t| t.elapsed().as_millis().min(1000) as u64)
+                        .unwrap_or(0)
                 });
                 if self.gesture.len() >= 240 {
                     self.gesture.clear();
@@ -956,7 +969,7 @@ impl Iphone {
     fn shared_size(&self) -> (u32, u32) {
         match &self.shared_state {
             Some(shared) => {
-                let h = shared.lock().unwrap();
+                let h = shared.lock().unwrap_or_else(|e| e.into_inner());
                 (n(&h.state, "width") as u32, n(&h.state, "height") as u32)
             }
             None => (0, 0),
@@ -1016,7 +1029,7 @@ mod tests {
                     serde_json::from_slice::<Value>(&body).unwrap()
                 };
                 seen.lock()
-                    .unwrap()
+                    .unwrap_or_else(|e| e.into_inner())
                     .push(json!({"method":method,"route":route,"body":body}));
                 if route.ends_with("/orientation") && method == "POST" {
                     landscape = body["orientation"] == "LANDSCAPE";
@@ -1143,7 +1156,7 @@ mod tests {
         drop(device);
         stopped.store(true, Ordering::Relaxed);
         server.join().unwrap();
-        let calls = calls.lock().unwrap();
+        let calls = calls.lock().unwrap_or_else(|e| e.into_inner());
         let pointer = |v: &Value| {
             v["body"]["actions"][0]["actions"]
                 .as_array()
@@ -1404,7 +1417,7 @@ mod tests {
                 let mut body = vec![0; length];
                 reader.read_exact(&mut body).unwrap();
                 let body = serde_json::from_slice::<Value>(&body).unwrap_or(Value::Null);
-                let mut w = shared.lock().unwrap();
+                let mut w = shared.lock().unwrap_or_else(|e| e.into_inner());
                 w.calls
                     .push(json!({"method":words[0],"route":words[1],"body":body}));
                 let reply = answer(&mut w, &words[0], &words[1], &body);
@@ -1442,7 +1455,7 @@ mod tests {
         drop(device);
         stop.store(true, Ordering::Relaxed);
         server.join().unwrap();
-        let w = state.lock().unwrap();
+        let w = state.lock().unwrap_or_else(|e| e.into_inner());
         let values = w
             .elements
             .iter()

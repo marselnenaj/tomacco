@@ -418,8 +418,10 @@ impl CompletionWait {
         #[cfg(target_os = "linux")]
         {
             use std::os::fd::FromRawFd;
+            // SAFETY: `SYS_pidfd_open` takes a pid and flags (`0`) and returns a new fd or -1.
             let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, child.id() as libc::pid_t, 0) };
             Self {
+                // SAFETY: `fd >= 0` is a freshly created file descriptor exclusively owned by this `OwnedFd`.
                 fd: (fd >= 0).then(|| unsafe { std::os::fd::OwnedFd::from_raw_fd(fd as i32) }),
             }
         }
@@ -451,6 +453,7 @@ impl CompletionWait {
                 events: libc::POLLIN,
                 revents: 0,
             };
+            // SAFETY: `event` is a valid single-element `pollfd` struct for `libc::poll`.
             let polled = unsafe { libc::poll(&mut event, 1, timeout) };
             if polled == 0
                 || (polled > 0 && event.revents & libc::POLLIN != 0)
@@ -467,6 +470,7 @@ impl CompletionWait {
 pub fn stop(child: &mut Child) {
     // Each managed command has its own process group; never signal caller's group.
     let pid = child.id() as i32;
+    // SAFETY: `child` was spawned in its own process group (`process_group(0)`), so `-pid` targets only that group.
     unsafe {
         libc::kill(-pid, libc::SIGTERM);
     }
@@ -478,7 +482,7 @@ pub fn stop(child: &mut Child) {
         }
         completion.pause(deadline, Duration::from_millis(20));
     }
-    // Descendants may survive their group leader. Kill the entire group even then.
+    // SAFETY: `-pid` targets the child process group created with `process_group(0)`.
     unsafe {
         libc::kill(-pid, libc::SIGKILL);
     }
@@ -490,6 +494,7 @@ pub fn stop(child: &mut Child) {
     {
         let deadline = Instant::now() + Duration::from_secs(2);
         loop {
+            // SAFETY: non-blocking `waitpid` with null status pointer reaps exited children in group `-pid`.
             let waited = unsafe { libc::waitpid(-pid, std::ptr::null_mut(), libc::WNOHANG) };
             if waited > 0 {
                 continue;
@@ -508,6 +513,7 @@ pub fn stop(child: &mut Child) {
 /// Only durable, dedicated job workers opt in. Changing the process-wide
 /// subreaper setting in the multithreaded MCP/CLI host would steal child owners.
 pub fn prepare_job_reaper() -> Result<()> {
+    // SAFETY: `PR_SET_CHILD_SUBREAPER` with scalar `1` takes no pointer arguments.
     #[cfg(target_os = "linux")]
     if unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) } < 0 {
         return Err(Error::new(
@@ -523,6 +529,7 @@ pub fn parent_bound(command: &mut Command) {
     #[cfg(target_os = "linux")]
     {
         let parent = std::process::id() as libc::pid_t;
+        // SAFETY: `pre_exec` invokes only async-signal-safe `prctl`, `getppid`, and `_exit`.
         unsafe {
             command.pre_exec(move || {
                 if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) < 0 {
@@ -655,7 +662,7 @@ pub fn run_with_env(
         }
         completion.pause(deadline, Duration::from_millis(10));
     };
-    // Close pipes held by orphan subprocesses before joining readers.
+    // SAFETY: `child` was spawned with `process_group(0)`, so `-(child.id())` targets only its group.
     unsafe {
         libc::kill(-(child.id() as i32), libc::SIGKILL);
     }

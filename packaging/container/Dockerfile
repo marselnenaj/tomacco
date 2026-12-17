@@ -163,5 +163,7 @@ LABEL org.opencontainers.image.title="Tomacco (headless)" \
 # Jobs, settings, Gradle's caches and the emulators' state. Mount a named
 # volume here to keep them; it must be writable by UID 1000.
 VOLUME ["/data"]
+HEALTHCHECK --interval=60s --timeout=5s --start-period=5s --retries=3 \
+    CMD ["tomaccoctl", "--version"]
 ENTRYPOINT ["/usr/bin/tini", "--", "tomaccoctl"]
 CMD ["--help"]

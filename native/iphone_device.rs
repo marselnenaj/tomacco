@@ -306,7 +306,9 @@ pub fn signing(a: &Value) -> Result {
         if let Some(warnings) = reply["warnings"].as_array_mut() {
             warnings.extend(notes.iter().map(|note| json!(note)));
         }
-        let object = reply.as_object_mut().unwrap();
+        let object = reply
+            .as_object_mut()
+            .ok_or_else(|| Error::new("invalid_response", "Expected JSON object reply"))?;
         object.remove("ok");
         object.insert("device".into(), json!(device));
         Ok(reply)
@@ -661,7 +663,9 @@ pub fn app_files(a: &Value) -> Result {
             "The pulled files are written as one .tar archive; name the output FILE.tar",
         ));
     }
-    fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let request = json!({"go_ios":go,"device":device,"bundle_id":installed,"path":remote,
         "tar":tc::find("tar")?,"output":target});
     crate::devices::submit(
@@ -768,7 +772,9 @@ pub fn record(a: &Value) -> Result {
         "--ffmpeg".into(),
         tc::find("ffmpeg")?,
     ];
-    fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
     crate::jobs::submit(
         "Record iPhone screen",
         json!({"cwd":home()?,"timeout":seconds + 180,"exclusive":format!("iphone-record:{device}"),

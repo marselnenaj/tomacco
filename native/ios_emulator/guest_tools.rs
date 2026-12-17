@@ -207,7 +207,9 @@ pub fn run(a: &Value, install: bool) -> Result {
         argv.extend(application_argv);
         900
     };
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let job = jobs::submit(
         if install {
             "Install native iOS guest tools into a private copy"

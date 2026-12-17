@@ -1,4 +1,5 @@
 //! Native Android attach through the installed NDK, run-as and an ADB-only socket.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{core::*, devices, toolchain as tc};
 use serde_json::{Value, json};
 use std::{
@@ -323,7 +324,9 @@ impl AndroidNative {
         native.child = Some(server_command.spawn()?);
         let end = Instant::now() + Duration::from_secs(10);
         loop {
-            if native.child.as_mut().unwrap().try_wait()?.is_some() {
+            if let Some(child) = native.child.as_mut()
+                && child.try_wait()?.is_some()
+            {
                 return Err(Error::new(
                     "native_debug_server_failed",
                     "NDK lldb-server exited; inspect native-server.log",
@@ -366,10 +369,16 @@ impl AndroidNative {
         native.record["port"] = json!(port);
         native.record["server_source"] = json!(server);
         atomic_json(&dir.join("android-native.json"), &native.record)?;
-        let mut paths = vec![symbols.parent().unwrap().to_path_buf()];
+        let symbols_parent = symbols.parent().ok_or_else(|| {
+            Error::new("invalid_path", "Symbol file must have a parent directory")
+        })?;
+        let mut paths = vec![symbols_parent.to_path_buf()];
         if let Some(extra) = spec["symbol_paths"].as_array() {
             for p in extra {
-                paths.push(path(p.as_str().unwrap(), true, true)?);
+                let raw = p.as_str().ok_or_else(|| {
+                    Error::new("invalid_argument", "symbol_paths entries must be strings")
+                })?;
+                paths.push(path(raw, true, true)?);
             }
         }
         paths.sort();

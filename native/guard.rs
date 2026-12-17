@@ -17,6 +17,7 @@
 //! These limit what an agent does through Tomacco's operations. They are not
 //! a sandbox: an agent that can run commands as the user can change
 //! settings.json, or do what the operations do, without Tomacco.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 mod approval;
 mod audit;
 pub mod policy;
@@ -79,7 +80,7 @@ pub fn enter(channel: Channel, chosen: Option<String>) {
     if environment(CALLER_VARIABLE).as_deref() == Some("desktop") {
         return;
     }
-    let mut caller = CALLER.write().unwrap();
+    let mut caller = CALLER.write().unwrap_or_else(|e| e.into_inner());
     caller.channel = Some(channel);
     caller.chosen = chosen.or_else(|| environment(POLICY_VARIABLE));
     if channel == Channel::Cli {
@@ -89,13 +90,13 @@ pub fn enter(channel: Channel, chosen: Option<String>) {
 
 /// Records the MCP client's `clientInfo` from initialize.
 pub fn set_client(info: &Value) {
-    let mut caller = CALLER.write().unwrap();
+    let mut caller = CALLER.write().unwrap_or_else(|e| e.into_inner());
     caller.client = s(info, "name").chars().take(100).collect();
     caller.client_version = s(info, "version").chars().take(100).collect();
 }
 
 pub fn current() -> Caller {
-    CALLER.read().unwrap().clone()
+    CALLER.read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// The error codes a guard answers with.
@@ -348,7 +349,7 @@ impl JobSlot {
     /// The job that took the place.
     pub fn started(mut self, id: &str) {
         if self.0 {
-            let mut jobs = SESSION_JOBS.lock().unwrap();
+            let mut jobs = SESSION_JOBS.lock().unwrap_or_else(|e| e.into_inner());
             jobs.ids.push(id.to_string());
             jobs.reserved -= 1;
             self.0 = false;
@@ -358,7 +359,10 @@ impl JobSlot {
 impl Drop for JobSlot {
     fn drop(&mut self) {
         if self.0 {
-            SESSION_JOBS.lock().unwrap().reserved -= 1;
+            SESSION_JOBS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .reserved -= 1;
         }
     }
 }
@@ -378,7 +382,7 @@ fn admit(limit: u64, active: impl Fn(&str) -> bool) -> Result<JobSlot> {
     if limit == 0 {
         return Ok(JobSlot(false));
     }
-    let mut jobs = SESSION_JOBS.lock().unwrap();
+    let mut jobs = SESSION_JOBS.lock().unwrap_or_else(|e| e.into_inner());
     jobs.ids.retain(|id| active(id));
     if (jobs.ids.len() + jobs.reserved) as u64 >= limit {
         return Err(Error::new(
@@ -776,7 +780,11 @@ mod tests {
             json!(["a", "b"])
         );
         assert!(admit(0, active).is_ok());
-        SESSION_JOBS.lock().unwrap().ids.clear();
+        SESSION_JOBS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .ids
+            .clear();
     }
     #[test]
     fn the_audit_entry_names_the_caller_and_masks_the_arguments() {

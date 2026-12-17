@@ -168,6 +168,7 @@ fn private_runtime() -> Option<PathBuf> {
 
 /// A real directory (not a link) of this user that nobody else may enter.
 fn private_directory(path: &Path) -> bool {
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
     let owner = unsafe { libc::geteuid() };
     fs::symlink_metadata(path)
         .is_ok_and(|meta| meta.is_dir() && meta.uid() == owner && meta.mode() & 0o077 == 0)
@@ -460,6 +461,7 @@ fn mailbox_file(runtime: &Path, request: &Value) -> Option<File> {
         .open(&path)
         .ok()?;
     let metadata = file.metadata().ok()?;
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
     let owner = unsafe { libc::geteuid() };
     (metadata.is_file() && metadata.uid() == owner && metadata.mode() & 0o077 == 0).then_some(file)
 }
@@ -1054,6 +1056,7 @@ fn guest(id: &str) -> Result<Guest> {
         .parent()
         .ok_or_else(|| Error::new("invalid_control_socket", "Missing control directory"))?;
     let metadata = fs::symlink_metadata(parent)?;
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
     let owner = unsafe { libc::geteuid() };
     if s(&request["control"], "protocol") != "qmp"
         || socket.file_name().is_none_or(|name| name != "control.sock")
@@ -1929,7 +1932,7 @@ mod tests {
                             reply["return"] = json!({"running":true});
                         }
                         if request["arguments"]["property"] == "touch-state" {
-                            let mut seen = seen.lock().unwrap();
+                            let mut seen = seen.lock().unwrap_or_else(|e| e.into_inner());
                             seen.push(request["arguments"]["value"].as_u64().unwrap());
                             if seen.len() == refuse {
                                 reply = json!({"error":{"class":"GenericError",
@@ -1983,7 +1986,10 @@ mod tests {
             }
         }
         fn touches(&self) -> Vec<u64> {
-            self.touches.lock().unwrap().clone()
+            self.touches
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
         }
         /// The lane has been released (see acquire_soon).
         fn lane_free(&self) -> bool {

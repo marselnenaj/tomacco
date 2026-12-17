@@ -535,6 +535,7 @@ pub fn open(a: &Value) -> Result {
         .stdin(Stdio::null())
         .stdout(log.try_clone()?)
         .stderr(log);
+    // SAFETY: the `pre_exec` closure invokes only async-signal-safe `libc::setsid`.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() < 0 {

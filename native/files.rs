@@ -163,7 +163,7 @@ pub fn handle(op: &str, a: &Value) -> Result {
                 }
                 0o644
             };
-            if !file.parent().unwrap().is_dir() {
+            if !file.parent().is_some_and(Path::is_dir) {
                 return Err(Error::new(
                     "parent_missing",
                     "Create the parent folder first",

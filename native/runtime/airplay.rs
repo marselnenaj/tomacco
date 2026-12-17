@@ -1,6 +1,7 @@
 //! AirPlay screen mirroring from an iPhone over Wi-Fi. UxPlay receives the
 //! mirror and hands its H.264 video, unchanged, to this session over a local
 //! TCP socket; the desktop decodes it as it decodes the Simulator's stream.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use std::io::Read;
 use std::net::{Ipv4Addr, TcpListener};
@@ -382,7 +383,7 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
     command.extend(uxplay_options(fps, &pipeline, audio.as_deref(), &pin));
     let process = spawn(&command, &log)?;
     // audio_backlog_ms is null when the person's UxPlay startup file picks the sink.
-    shared.lock().unwrap().update(json!({"name":"iPhone (AirPlay)","transport":"wifi/airplay","codec":"h264","receiver":RECEIVER,"mirroring":false,"mac_required":false,
+    shared.lock().unwrap_or_else(|e| e.into_inner()).update(json!({"name":"iPhone (AirPlay)","transport":"wifi/airplay","codec":"h264","receiver":RECEIVER,"mirroring":false,"mac_required":false,
         "pin":pin,"audio_backlog_ms":audio.as_ref().map(|_| AUDIO_BACKLOG_MS)}))?;
     // The session ends when UxPlay does, with its own reason, such as ports
     // another receiver holds.
@@ -404,7 +405,12 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
                 .unwrap_or_default()
                 .contains(") Z ")
         {
-            if watched.lock().unwrap().stopped.load(Ordering::Relaxed) {
+            if watched
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .stopped
+                .load(Ordering::Relaxed)
+            {
                 return;
             }
             let text = fs::read_to_string(&reason_log).unwrap_or_default();
@@ -416,14 +422,17 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
                 .to_owned();
             if latest != seen {
                 seen = latest;
-                let _ = watched.lock().unwrap().update(identify(&reason_log));
+                let _ = watched
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .update(identify(&reason_log));
             }
             // UxPlay keeps its video pipeline, and so this socket, open when the
             // phone stops mirroring: only its log tells.
             let now = mirroring(&text);
             if now != mirrored {
                 mirrored = now;
-                let mut hub = watched.lock().unwrap();
+                let mut hub = watched.lock().unwrap_or_else(|e| e.into_inner());
                 let _ = hub.update(json!({"mirroring":now}));
                 mirror_pairing.store(now, Ordering::Relaxed);
                 // A mirror that starts with no window showing this session opens
@@ -434,7 +443,7 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
             }
             thread::sleep(Duration::from_millis(500));
         }
-        let mut hub = watched.lock().unwrap();
+        let mut hub = watched.lock().unwrap_or_else(|e| e.into_inner());
         // A requested stop kills the owned process too. Do not race that
         // normal shutdown into a failed session using an older warning line.
         if !hub.stopped.load(Ordering::Relaxed) {
@@ -447,7 +456,12 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
         // UxPlay's pipeline connects once and stays through mirroring runs;
         // should it reconnect, the stream starts again with parameter sets.
         for stream in listener.incoming() {
-            if hub.lock().unwrap().stopped.load(Ordering::Relaxed) {
+            if hub
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .stopped
+                .load(Ordering::Relaxed)
+            {
                 break;
             }
             let Ok(mut stream) = stream else { continue };
@@ -464,7 +478,9 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
                     Ok(read) => {
                         for unit in units.push(&buffer[..read]) {
                             let (config, key) = flags(&unit);
-                            hub.lock().unwrap().video(unit, config, key);
+                            hub.lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .video(unit, config, key);
                         }
                     }
                 }
@@ -476,14 +492,14 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Airplay> {
         Ok(hid) => {
             shared
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .update(json!({"bluetooth":{"status":"advertising","name":bluetooth::NAME}}))?;
             Control::new(Some(Box::new(hid)), String::new())
         }
         Err(e) => {
             shared
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .update(json!({"bluetooth":{"status":"unavailable","error":e.message}}))?;
             Control::new(None, e.message)
         }
@@ -503,7 +519,9 @@ fn from_this_user(stream: &std::net::TcpStream) -> bool {
         return false;
     };
     let table = fs::read_to_string("/proc/net/tcp").unwrap_or_default();
-    socket_owner(&table, peer, local) == Some(unsafe { libc::getuid() })
+    // SAFETY: `getuid` has no preconditions and always succeeds.
+    let uid = unsafe { libc::getuid() };
+    socket_owner(&table, peer, local) == Some(uid)
 }
 /// The uid of the IPv4 socket bound to `at` and connected to `to` in a
 /// /proc/net/tcp table.
@@ -594,6 +612,7 @@ fn open_window(session: &str) {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
+    // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setsid`.
     unsafe {
         command.pre_exec(|| {
             libc::setsid();
@@ -743,11 +762,10 @@ impl Control {
             if let Some(gap) = self.sent.map(|t| t.elapsed()).filter(|e| *e < wait) {
                 thread::sleep(wait - gap);
             }
-            ok &= self
-                .hid
-                .as_mut()
-                .unwrap()
-                .point(step.at.0, step.at.1, step.buttons)?;
+            let hid = self.hid.as_mut().ok_or_else(|| {
+                Error::new("airplay_runtime", "Bluetooth HID pointer not attached")
+            })?;
+            ok &= hid.point(step.at.0, step.at.1, step.buttons)?;
             let now = Instant::now();
             self.sent = Some(now);
             self.pointer = Some(step.at);
@@ -812,7 +830,11 @@ impl Control {
             }
             return Err(Error::new("bluetooth_not_paired", NOT_PAIRED));
         }
-        let subscriptions = self.hid.as_ref().unwrap().subscriptions();
+        let subscriptions = self
+            .hid
+            .as_ref()
+            .map(|h| h.subscriptions())
+            .unwrap_or_default();
         if subscriptions != self.subscriptions {
             self.subscriptions = subscriptions;
             self.forget();
@@ -911,7 +933,10 @@ impl Control {
                 Duration::ZERO,
             )?,
             "key" => {
-                let hid = self.hid.as_mut().unwrap();
+                let hid = self
+                    .hid
+                    .as_mut()
+                    .ok_or_else(|| Error::new("airplay_runtime", "Bluetooth HID not attached"))?;
                 match s(a, "key") {
                     // iOS goes home on Command-H from a hardware keyboard, as
                     // tried from this receiver. The consumer Home key it
@@ -950,7 +975,10 @@ impl Control {
             // character, so a German board types z, y and umlauts when the
             // phone's hardware-keyboard layout is German too.
             "scancode" => {
-                let hid = self.hid.as_mut().unwrap();
+                let hid = self
+                    .hid
+                    .as_mut()
+                    .ok_or_else(|| Error::new("airplay_runtime", "Bluetooth HID not attached"))?;
                 let modifiers = (a["modifiers"].as_u64().unwrap_or(0) & 0xFF) as u8;
                 let usage = a["code"]
                     .as_u64()
@@ -969,7 +997,10 @@ impl Control {
             // last pressed has the focus, so it types like text. Characters
             // go as US keys; the desktop sends typed keys as "scancode".
             "text" | "fill" => {
-                let hid = self.hid.as_mut().unwrap();
+                let hid = self
+                    .hid
+                    .as_mut()
+                    .ok_or_else(|| Error::new("airplay_runtime", "Bluetooth HID not attached"))?;
                 let mut skipped = 0;
                 let mut ok = true;
                 for c in s(a, "text").chars() {
@@ -993,7 +1024,7 @@ impl Control {
 
 impl Airplay {
     fn note(&self, hid_listening: bool) {
-        let mut hub = self.shared.lock().unwrap();
+        let mut hub = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         if hub.state["bluetooth"]["listening"].as_bool() != Some(hid_listening) {
             let _ = hub.update(json!({"bluetooth":{"status":if hid_listening{"connected"}else{"advertising"},"name":bluetooth::NAME,"listening":hid_listening}}));
         }
@@ -1066,28 +1097,28 @@ mod tests {
         fn point(&mut self, x: f64, y: f64, buttons: u8) -> Result<bool> {
             self.reports
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .push((Instant::now(), x, y, buttons));
             Ok(true)
         }
         fn keys(&mut self, modifiers: u8, key: u8) -> Result<bool> {
             self.keys
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .push(format!("key {modifiers:02x} {key:02x}"));
             Ok(true)
         }
         fn consumer(&mut self, usage: u16) -> Result<bool> {
             self.keys
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .push(format!("consumer {usage:04x}"));
             Ok(true)
         }
         fn chord(&mut self, usage: u16, key: u8) -> Result<bool> {
             self.keys
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .push(format!("chord {usage:04x} {key:02x}"));
             Ok(true)
         }
@@ -1099,7 +1130,7 @@ mod tests {
             self.listening.store(true, Ordering::Relaxed);
         }
         fn take(&self) -> Vec<Report> {
-            std::mem::take(&mut *self.reports.lock().unwrap())
+            std::mem::take(&mut *self.reports.lock().unwrap_or_else(|e| e.into_inner()))
         }
         fn points(&self) -> Vec<(f64, f64, u8)> {
             self.take()
@@ -1108,7 +1139,7 @@ mod tests {
                 .collect()
         }
         fn typed(&self) -> Vec<String> {
-            std::mem::take(&mut *self.keys.lock().unwrap())
+            std::mem::take(&mut *self.keys.lock().unwrap_or_else(|e| e.into_inner()))
         }
     }
     fn control() -> (Control, Fake) {

@@ -129,7 +129,9 @@ pub fn prepare_cryptexes(a: &Value) -> Result {
             s(&arguments, "development_tools").to_string(),
         ]);
     }
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let job = jobs::submit(
         "Install iOS Cryptex files into private disk copy",
         json!({
@@ -186,7 +188,9 @@ pub fn build_gpu_plugin(a: &Value) -> Result {
     for name in ["source", "output", "clang", "linker", "nm", "ldid"] {
         argv.extend([format!("--{name}"), s(&arguments, name).to_string()]);
     }
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let job = jobs::submit(
         "Build iOS GPU compiler plugin",
         json!({
@@ -298,7 +302,9 @@ pub fn prepare(a: &Value) -> Result {
             format!("{}={}", s(entry, "component"), s(entry, "path")),
         ]);
     }
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let job = jobs::submit(
         "Import original iOS userland",
         json!({

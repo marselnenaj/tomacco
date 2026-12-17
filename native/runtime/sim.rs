@@ -5,6 +5,7 @@
 //!   (`touch2`), hardware buttons, HID keys, and edge gestures
 //! - Direct `SIMAX` accessibility bridge into Tomacco's unified `screen.*`
 //!   hierarchy, `runtime.observe` context, and `runtime.actions`
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use crate::{ios_sim, screen_tree, visual};
 use std::{
@@ -44,6 +45,11 @@ pub struct SimfbFrame {
     pub bgra: Vec<u8>,
 }
 
+const _: () = assert!(SIMFB_WANT_NS_OFFSET + std::mem::size_of::<u64>() <= SIMFB_HEADER_BYTES);
+const _: () = assert!(SIMFB_WANT_NS_OFFSET.is_multiple_of(std::mem::align_of::<u64>()));
+const _: () = assert!(SIMFB_HELD_OFFSET + std::mem::size_of::<u64>() <= SIMFB_HEADER_BYTES);
+const _: () = assert!(SIMFB_HELD_OFFSET.is_multiple_of(std::mem::align_of::<u64>()));
+
 pub struct SimfbRing {
     path: PathBuf,
     ptr: *mut u8,
@@ -53,6 +59,9 @@ pub struct SimfbRing {
     last_stamp: Option<Instant>,
 }
 
+// SAFETY: SimfbRing exclusively owns its mmap region (`ptr`, `len`), unmaps it in `Drop`,
+// and accesses the mapped bytes strictly through raw volatile pointers without exposing
+// shared Rust references across threads.
 unsafe impl Send for SimfbRing {}
 
 impl Drop for SimfbRing {
@@ -75,6 +84,8 @@ impl SimfbRing {
 
     fn unmap(&mut self) {
         if !self.ptr.is_null() && self.len > 0 {
+            // SAFETY: `self.ptr` and `self.len` come from a successful `libc::mmap` call
+            // in `ensure_mapped` and are cleared immediately below so the region is unmapped once.
             unsafe {
                 libc::munmap(self.ptr.cast(), self.len);
             }
@@ -86,20 +97,19 @@ impl SimfbRing {
     }
 
     fn ensure_mapped(&mut self) -> bool {
-        let Ok(meta) = fs::metadata(&self.path) else {
+        if !self.ptr.is_null() {
+            if let Ok(meta) = fs::metadata(&self.path)
+                && meta.is_file()
+                && usize::try_from(meta.len()).ok() == Some(self.len)
+                && self.len >= SIMFB_HEADER_BYTES
+                && (meta.dev(), meta.ino()) == self.dev_ino
+            {
+                return true;
+            }
             self.unmap();
-            return false;
-        };
-        let len = meta.len() as usize;
-        if len < SIMFB_HEADER_BYTES {
-            self.unmap();
-            return false;
         }
-        let key = (meta.dev(), meta.ino());
-        if !self.ptr.is_null() && self.dev_ino == key && self.len == len {
-            return true;
-        }
-        self.unmap();
+        // Open the ring file first, then fstat the opened descriptor so mapping length and
+        // inode identity come from the exact file being mapped (no stat-then-open TOCTOU).
         let (file, writable) = match OpenOptions::new().read(true).write(true).open(&self.path) {
             Ok(f) => (f, true),
             Err(_) => match fs::File::open(&self.path) {
@@ -107,11 +117,27 @@ impl SimfbRing {
                 Err(_) => return false,
             },
         };
+        let Ok(meta) = file.metadata() else {
+            return false;
+        };
+        if !meta.is_file() {
+            return false;
+        }
+        let Ok(len) = usize::try_from(meta.len()) else {
+            return false;
+        };
+        if len < SIMFB_HEADER_BYTES {
+            return false;
+        }
+        let key = (meta.dev(), meta.ino());
         let prot = if writable {
             libc::PROT_READ | libc::PROT_WRITE
         } else {
             libc::PROT_READ
         };
+        // SAFETY: `file` is an open regular file whose fstat length `len >= SIMFB_HEADER_BYTES`
+        // is non-zero; `mmap` with `MAP_SHARED` maps `[0, len)` and we check `MAP_FAILED` / null
+        // before storing the pointer. Subsequent accesses use volatile raw pointers only.
         let ptr = unsafe {
             libc::mmap(
                 std::ptr::null_mut(),
@@ -122,7 +148,7 @@ impl SimfbRing {
                 0,
             )
         };
-        if ptr == libc::MAP_FAILED {
+        if ptr == libc::MAP_FAILED || ptr.is_null() {
             return false;
         }
         self.ptr = ptr.cast();
@@ -133,11 +159,97 @@ impl SimfbRing {
         true
     }
 
-    fn bytes(&self) -> Option<&[u8]> {
-        if self.ptr.is_null() || self.len < SIMFB_HEADER_BYTES {
+    fn read_u32_le(&self, off: usize) -> Option<u32> {
+        if self.ptr.is_null() || off.checked_add(4).is_none_or(|end| end > self.len) {
             return None;
         }
-        Some(unsafe { std::slice::from_raw_parts(self.ptr.cast_const(), self.len) })
+        // SAFETY: Bounds `[off, off + 4)` were verified against `self.len` on a live mapping.
+        // Volatile raw-pointer reads avoid forming `&[u8]` over concurrently mutated `MAP_SHARED`.
+        unsafe {
+            let base = self.ptr.add(off);
+            if (base as usize).is_multiple_of(std::mem::align_of::<u32>()) {
+                Some(u32::from_le(std::ptr::read_volatile(base.cast::<u32>())))
+            } else {
+                let mut b = [0u8; 4];
+                for (i, dst) in b.iter_mut().enumerate() {
+                    *dst = std::ptr::read_volatile(base.add(i));
+                }
+                Some(u32::from_le_bytes(b))
+            }
+        }
+    }
+
+    fn read_u64_le(&self, off: usize) -> Option<u64> {
+        if self.ptr.is_null() || off.checked_add(8).is_none_or(|end| end > self.len) {
+            return None;
+        }
+        // SAFETY: Bounds `[off, off + 8)` were verified against `self.len` on a live mapping.
+        // Volatile raw-pointer reads avoid forming `&[u8]` over concurrently mutated `MAP_SHARED`.
+        unsafe {
+            let base = self.ptr.add(off);
+            if (base as usize).is_multiple_of(std::mem::align_of::<u64>()) {
+                Some(u64::from_le(std::ptr::read_volatile(base.cast::<u64>())))
+            } else {
+                let mut b = [0u8; 8];
+                for (i, dst) in b.iter_mut().enumerate() {
+                    *dst = std::ptr::read_volatile(base.add(i));
+                }
+                Some(u64::from_le_bytes(b))
+            }
+        }
+    }
+
+    fn write_u64_le(&mut self, off: usize, value: u64) -> bool {
+        if !self.writable
+            || self.ptr.is_null()
+            || off.checked_add(8).is_none_or(|end| end > self.len)
+        {
+            return false;
+        }
+        let addr = (self.ptr as usize).wrapping_add(off);
+        if !addr.is_multiple_of(std::mem::align_of::<u64>()) {
+            return false;
+        }
+        // SAFETY: `self.writable` guarantees `PROT_WRITE`, bounds `[off, off + 8)` are within
+        // `self.len`, and 8-byte alignment was explicitly verified above.
+        unsafe {
+            std::ptr::write_volatile(self.ptr.add(off).cast::<u64>(), value.to_le());
+        }
+        true
+    }
+
+    fn copy_volatile(&self, off: usize, dst: &mut [u8]) -> bool {
+        if self.ptr.is_null() || off.checked_add(dst.len()).is_none_or(|end| end > self.len) {
+            return false;
+        }
+        // SAFETY: Bounds `[off, off + dst.len())` are verified against `self.len` on a live
+        // mapping. Copying via volatile raw-pointer reads never constructs an aliased `&[u8]`
+        // over `MAP_SHARED` memory concurrently written by `simfb`.
+        unsafe {
+            let mut src = self.ptr.add(off);
+            let mut out = dst.as_mut_ptr();
+            let mut remaining = dst.len();
+            while remaining > 0 && !(src as usize).is_multiple_of(std::mem::align_of::<u64>()) {
+                *out = std::ptr::read_volatile(src);
+                src = src.add(1);
+                out = out.add(1);
+                remaining -= 1;
+            }
+            while remaining >= 8 {
+                let word = std::ptr::read_volatile(src.cast::<u64>());
+                std::ptr::write_unaligned(out.cast::<u64>(), word);
+                src = src.add(8);
+                out = out.add(8);
+                remaining -= 8;
+            }
+            while remaining > 0 {
+                *out = std::ptr::read_volatile(src);
+                src = src.add(1);
+                out = out.add(1);
+                remaining -= 1;
+            }
+        }
+        true
     }
 
     /// Tell `simfb` a live reader wants 60 Hz presents for the next 3 seconds.
@@ -156,22 +268,19 @@ impl SimfbRing {
             .unwrap_or_default()
             .as_nanos() as u64;
         let target_ns = now_ns.saturating_add(WANT_AHEAD_NS);
-        unsafe {
-            let slot = self.ptr.add(SIMFB_WANT_NS_OFFSET).cast::<u64>();
-            std::ptr::write_volatile(slot, target_ns.to_le());
+        if self.write_u64_le(SIMFB_WANT_NS_OFFSET, target_ns) {
+            self.last_stamp = Some(Instant::now());
         }
-        self.last_stamp = Some(Instant::now());
     }
 
     pub fn latest_seq(&mut self) -> Option<u64> {
         if !self.ensure_mapped() {
             return None;
         }
-        let buf = self.bytes()?;
-        if read_u32_le(buf, 0) != SIMFB_MAGIC {
+        if self.read_u32_le(0)? != SIMFB_MAGIC {
             return None;
         }
-        let seq = read_u64_le(buf, 32);
+        let seq = self.read_u64_le(32)?;
         (seq > 0).then_some(seq)
     }
 
@@ -182,64 +291,65 @@ impl SimfbRing {
         }
         self.stamp_want();
         // If simfb was holding an unpublished frame during idle, wait briefly for release.
-        let held = self
-            .bytes()
-            .map(|b| read_u64_le(b, SIMFB_HELD_OFFSET))
-            .unwrap_or(0);
+        let held = self.read_u64_le(SIMFB_HELD_OFFSET).unwrap_or(0);
         if held != 0 {
             let start = Instant::now();
-            let before = self.bytes().map(|b| read_u64_le(b, 32)).unwrap_or(0);
+            let before = self.read_u64_le(32).unwrap_or(0);
             while start.elapsed() < Duration::from_millis(120) {
-                let now_seq = self.bytes().map(|b| read_u64_le(b, 32)).unwrap_or(0);
-                let now_held = self
-                    .bytes()
-                    .map(|b| read_u64_le(b, SIMFB_HELD_OFFSET))
-                    .unwrap_or(0);
+                let now_seq = self.read_u64_le(32).unwrap_or(0);
+                let now_held = self.read_u64_le(SIMFB_HELD_OFFSET).unwrap_or(0);
                 if now_seq != before || now_held == 0 {
                     break;
                 }
                 thread::sleep(Duration::from_millis(5));
             }
         }
-        let buf = self.bytes()?;
-        if read_u32_le(buf, 0) != SIMFB_MAGIC {
+        if self.read_u32_le(0)? != SIMFB_MAGIC {
             return None;
         }
-        let nslots = read_u32_le(buf, 8) as usize;
-        let slot_bytes = read_u32_le(buf, 12) as usize;
+        let nslots = self.read_u32_le(8)? as usize;
+        let slot_bytes = self.read_u32_le(12)? as usize;
         if nslots == 0 || nslots > 64 || slot_bytes == 0 {
             return None;
         }
         for _ in 0..4 {
             std::sync::atomic::fence(Ordering::Acquire);
-            let latest = read_u32_le(buf, 40) as usize;
+            let latest = self.read_u32_le(40)? as usize;
             if latest >= nslots {
                 return None;
             }
-            let slot_hdr = SIMFB_SLOTS_OFFSET + latest * SIMFB_SLOT_HDR_BYTES;
-            if slot_hdr + SIMFB_SLOT_HDR_BYTES > SIMFB_HEADER_BYTES {
+            let slot_hdr =
+                SIMFB_SLOTS_OFFSET.checked_add(latest.checked_mul(SIMFB_SLOT_HDR_BYTES)?)?;
+            if slot_hdr.checked_add(SIMFB_SLOT_HDR_BYTES)? > SIMFB_HEADER_BYTES {
                 return None;
             }
-            let seq1 = read_u64_le(buf, slot_hdr);
+            let seq1 = self.read_u64_le(slot_hdr)?;
             if seq1 == 0 {
                 thread::sleep(Duration::from_millis(1));
                 continue;
             }
-            let w = read_u32_le(buf, slot_hdr + 16);
-            let h = read_u32_le(buf, slot_hdr + 20);
-            let stride = read_u32_le(buf, slot_hdr + 24);
-            if w == 0 || h == 0 || w > 16384 || h > 16384 || stride < w * 4 {
+            let w = self.read_u32_le(slot_hdr + 16)?;
+            let h = self.read_u32_le(slot_hdr + 20)?;
+            let stride = self.read_u32_le(slot_hdr + 24)?;
+            let min_stride = w.checked_mul(4)?;
+            if w == 0 || h == 0 || w > 16384 || h > 16384 || stride < min_stride {
                 return None;
             }
-            let data_off = SIMFB_HEADER_BYTES + latest * slot_bytes;
-            let needed = stride as usize * h as usize;
-            if data_off + needed > buf.len() || needed > slot_bytes {
+            let data_off = SIMFB_HEADER_BYTES.checked_add(latest.checked_mul(slot_bytes)?)?;
+            let needed = (stride as usize).checked_mul(h as usize)?;
+            if data_off
+                .checked_add(needed)
+                .is_none_or(|end| end > self.len)
+                || needed > slot_bytes
+            {
                 return None;
             }
             let mut bgra = vec![0u8; needed];
-            bgra.copy_from_slice(&buf[data_off..data_off + needed]);
+            if !self.copy_volatile(data_off, &mut bgra) {
+                return None;
+            }
             std::sync::atomic::fence(Ordering::Acquire);
-            let seq2 = read_u64_le(buf, slot_hdr);
+            let seq2 = self.read_u64_le(slot_hdr)?;
             if seq1 == seq2 {
                 return Some(SimfbFrame {
                     width: w,
@@ -252,14 +362,6 @@ impl SimfbRing {
         }
         None
     }
-}
-
-fn read_u32_le(buf: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes(buf[off..off + 4].try_into().unwrap())
-}
-
-fn read_u64_le(buf: &[u8], off: usize) -> u64 {
-    u64::from_le_bytes(buf[off..off + 8].try_into().unwrap())
 }
 
 // ---------------------------------------------------------------------------
@@ -290,7 +392,12 @@ impl SimHid {
             let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
             self.sock = Some(stream);
         }
-        Ok(self.sock.as_mut().unwrap())
+        self.sock.as_mut().ok_or_else(|| {
+            Error::new(
+                "ios_sim_hid_unavailable",
+                "Simulator HID socket not connected",
+            )
+        })
     }
 
     fn send_line(&mut self, line: &str) -> Result<()> {
@@ -394,7 +501,7 @@ pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<SimDevice> {
 
     let profile_id = ios_sim::match_profile_id(&endpoints.model);
     let device_family = ios_sim::device_family(&endpoints.model);
-    shared.lock().unwrap().update(json!({
+    shared.lock().unwrap_or_else(|e| e.into_inner()).update(json!({
         "transport": "x86sim/simfb",
         "codec": "simfb",
         "simfb_ring": ring_path,
@@ -419,7 +526,7 @@ pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<SimDevice> {
         let mut last_seq = 0u64;
         loop {
             let (stopped, viewers) = {
-                let h = hb_shared.lock().unwrap();
+                let h = hb_shared.lock().unwrap_or_else(|e| e.into_inner());
                 (h.stopped.load(Ordering::Relaxed), h.viewers())
             };
             if stopped {
@@ -431,7 +538,7 @@ pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<SimDevice> {
             if let Some(seq) = monitor.latest_seq() {
                 if seq != last_seq {
                     last_seq = seq;
-                    let mut h = hb_shared.lock().unwrap();
+                    let mut h = hb_shared.lock().unwrap_or_else(|e| e.into_inner());
                     h.state["packets"] = json!(seq);
                 }
             }
@@ -660,7 +767,7 @@ impl Device for SimDevice {
                 fs::write(path, &png)?;
                 let sha = digest(&png);
                 {
-                    let mut h = self.shared.lock().unwrap();
+                    let mut h = self.shared.lock().unwrap_or_else(|e| e.into_inner());
                     h.state["width"] = json!(frame.width);
                     h.state["height"] = json!(frame.height);
                 }
@@ -800,6 +907,92 @@ mod tests {
         assert_eq!(edge_zone(0.5, 0.5), "none");
     }
 
+    fn write_ring_fixture(
+        path: &Path,
+        width: u32,
+        height: u32,
+        stride: u32,
+        seq: u64,
+        pixels: &[u8],
+    ) {
+        let slot_bytes = pixels.len().max(64);
+        let mut buf = vec![0u8; SIMFB_HEADER_BYTES + slot_bytes];
+        buf[0..4].copy_from_slice(&SIMFB_MAGIC.to_le_bytes());
+        buf[8..12].copy_from_slice(&1u32.to_le_bytes()); // nslots
+        buf[12..16].copy_from_slice(&(slot_bytes as u32).to_le_bytes());
+        buf[32..40].copy_from_slice(&seq.to_le_bytes());
+        buf[40..44].copy_from_slice(&0u32.to_le_bytes()); // latest slot = 0
+        buf[SIMFB_SLOTS_OFFSET..SIMFB_SLOTS_OFFSET + 8].copy_from_slice(&seq.to_le_bytes());
+        buf[SIMFB_SLOTS_OFFSET + 16..SIMFB_SLOTS_OFFSET + 20].copy_from_slice(&width.to_le_bytes());
+        buf[SIMFB_SLOTS_OFFSET + 20..SIMFB_SLOTS_OFFSET + 24]
+            .copy_from_slice(&height.to_le_bytes());
+        buf[SIMFB_SLOTS_OFFSET + 24..SIMFB_SLOTS_OFFSET + 28]
+            .copy_from_slice(&stride.to_le_bytes());
+        buf[SIMFB_HEADER_BYTES..SIMFB_HEADER_BYTES + pixels.len()].copy_from_slice(pixels);
+        fs::write(path, buf).unwrap();
+    }
+
+    #[test]
+    fn simfb_ring_reads_frame_and_stamps_want_ns_via_volatile_access() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ring.bin");
+        let pixels = vec![
+            0x11, 0x22, 0x33, 0xff, 0x44, 0x55, 0x66, 0xff, 0x77, 0x88, 0x99, 0xff, 0xaa, 0xbb,
+            0xcc, 0xff,
+        ];
+        write_ring_fixture(&path, 2, 2, 8, 42, &pixels);
+
+        let mut ring = SimfbRing::new(path.clone());
+        assert_eq!(ring.latest_seq(), Some(42));
+        let frame = ring.read_latest().expect("valid frame");
+        assert_eq!(
+            (frame.width, frame.height, frame.stride, frame.seq),
+            (2, 2, 8, 42)
+        );
+        assert_eq!(frame.bgra, pixels);
+
+        // Verify want_ns was stamped via MAP_SHARED volatile write.
+        let disk = fs::read(&path).unwrap();
+        let want_ns = u64::from_le_bytes(
+            disk[SIMFB_WANT_NS_OFFSET..SIMFB_WANT_NS_OFFSET + 8]
+                .try_into()
+                .unwrap(),
+        );
+        assert!(want_ns > 0);
+    }
+
+    #[test]
+    fn simfb_ring_rejects_truncated_and_overflowing_headers() {
+        let dir = tempfile::tempdir().unwrap();
+        let small = dir.path().join("small.bin");
+        fs::write(&small, vec![0u8; 64]).unwrap();
+        let mut ring = SimfbRing::new(small);
+        assert!(ring.read_latest().is_none());
+
+        let bad_bounds = dir.path().join("bad_bounds.bin");
+        write_ring_fixture(&bad_bounds, 16384, 16384, 65536, 1, &[0u8; 64]);
+        let mut ring = SimfbRing::new(bad_bounds);
+        assert!(ring.read_latest().is_none());
+    }
+
+    #[test]
+    fn simfb_ring_handles_readonly_mapping_without_writing() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ro.bin");
+        let pixels = vec![1, 2, 3, 255];
+        write_ring_fixture(&path, 1, 1, 4, 7, &pixels);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
+
+        let mut ring = SimfbRing::new(path.clone());
+        ring.stamp_want();
+        let frame = ring.read_latest().expect("readable frame");
+        assert_eq!(frame.seq, 7);
+        assert_eq!(frame.bgra, pixels);
+        // Restore write permission so tempdir cleanup works cleanly.
+        let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o644));
+    }
+
     #[test]
     fn simfb_ring_reads_latest_slot_and_stamps_want_ns() {
         let tmp = tempfile::tempdir().unwrap();
@@ -839,7 +1032,11 @@ mod tests {
 
         // Verify want_ns was stamped into the file header.
         let updated = fs::read(&ring_path).unwrap();
-        let want_ns = read_u64_le(&updated, SIMFB_WANT_NS_OFFSET);
+        let want_ns = u64::from_le_bytes(
+            updated[SIMFB_WANT_NS_OFFSET..SIMFB_WANT_NS_OFFSET + 8]
+                .try_into()
+                .unwrap(),
+        );
         assert!(want_ns > 0);
 
         // Verify fast BGRA PNG encoder produces valid PNG with matching dimensions.

@@ -1,4 +1,5 @@
 //! Local, revisioned Demo Studio scenes and independently validated render jobs.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{core::*, jobs, toolchain as tc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -199,7 +200,7 @@ fn tool(name: &str) -> Result<String> {
 fn renderer() -> Result<String> {
     let sibling = own_executable()?
         .parent()
-        .unwrap()
+        .ok_or_else(|| Error::new("tool_missing", "Could not resolve executable directory"))?
         .join("tomacco-demo-render");
     if tc::executable(&sibling) {
         return Ok(sibling.to_string_lossy().into_owned());
@@ -298,8 +299,8 @@ fn inspect(p: &Path) -> Result<Source> {
         rotation,
         has_audio: metadata["streams"]
             .as_array()
-            .unwrap()
-            .iter()
+            .into_iter()
+            .flatten()
             .any(|s| s["codec_type"] == "audio"),
     })
 }
@@ -449,7 +450,9 @@ fn publish(from: &Path, to: &Path) -> Result<()> {
             format!("Cannot publish {} without overwriting: {e}", to.display()),
         )
     })?;
-    File::open(to.parent().unwrap())?.sync_all()?;
+    if let Some(parent) = to.parent() {
+        File::open(parent)?.sync_all()?;
+    }
     Ok(())
 }
 fn create(a: &Value) -> Result {
@@ -471,7 +474,9 @@ fn create(a: &Value) -> Result {
     let value = json!({"format":"tomacco.demo","version":1,"revision":1,"id":uuid::Uuid::new_v4().simple().to_string(),"title":a["title"].as_str().unwrap_or("Tomacco app demo"),"source":source,"audio":{"mode":"muted"},"clip":{"start":0.0},"output":{"width":w,"height":h,"fps":30,"duration":duration},"device":{"model":"phone","finish":"#242421","bezel":0.035,"thickness":0.065,"corner_radius":0.09},"background":{"color":"#f4f2ec","color2":"#e7e4da","style":"solid","image":""},"shadow":{"enabled":true,"opacity":0.22,"blur":24.0,"offset_x":0.0,"offset_y":40.0},"camera":{"distance":4.0,"fov":35.0},"keyframes":[{"time":0.0,"yaw":if still {0.0}else{-18.0},"pitch":8.0,"roll":if still {0.0}else{-4.0},"scale":0.72,"x":0.5,"y":0.5,"easing":"smooth"},{"time":duration,"yaw":if still {0.0}else{18.0},"pitch":8.0,"roll":if still {0.0}else{4.0},"scale":0.72,"x":0.5,"y":0.5,"easing":"smooth"}]});
     let scene: Scene = serde_json::from_value(value)?;
     scene.validate()?;
-    let parent = p.parent().unwrap();
+    let parent = p
+        .parent()
+        .ok_or_else(|| invalid("Scene path must have a parent directory"))?;
     if !parent.is_dir() {
         return Err(invalid("Scene parent directory must already exist"));
     }
@@ -483,8 +488,11 @@ fn create(a: &Value) -> Result {
 fn merge(target: &mut Value, changes: &Value) {
     if let (Some(t), Some(c)) = (target.as_object_mut(), changes.as_object()) {
         for (k, v) in c {
-            if v.is_object() && t.get(k).is_some_and(Value::is_object) {
-                merge(t.get_mut(k).unwrap(), v);
+            if v.is_object()
+                && let Some(existing) = t.get_mut(k)
+                && existing.is_object()
+            {
+                merge(existing, v);
             } else {
                 t.insert(k.clone(), v.clone());
             }
@@ -608,7 +616,7 @@ fn render(a: &Value, preview: bool) -> Result {
     revision(&scene, a)?;
     scene.verify()?;
     let output = output_path(s(a, "output"))?;
-    if !output.parent().unwrap().is_dir() {
+    if !output.parent().is_some_and(Path::is_dir) {
         return Err(invalid("Output parent directory must already exist"));
     }
     let extension = output
@@ -865,7 +873,12 @@ fn validate_png(p: &Path, dimensions: Option<(u32, u32)>) -> Result<Value> {
 fn validate_video(p: &Path, expected: Option<(&Output, bool)>) -> Result<Value> {
     let metadata = probe(p, true)?;
     let v = video(&metadata)?;
-    let streams = metadata["streams"].as_array().unwrap();
+    let streams = metadata["streams"].as_array().ok_or_else(|| {
+        Error::new(
+            "demo_output_invalid",
+            "Media metadata is missing streams array",
+        )
+    })?;
     let audio_streams: Vec<_> = streams
         .iter()
         .filter(|s| s["codec_type"] == "audio")
@@ -1011,7 +1024,9 @@ fn cleanup_publication(request: &Value, record: &Value) -> Result<()> {
                 && Some(metadata.ino()) == entry["inode"].as_u64()
             {
                 fs::remove_file(target)?;
-                File::open(Path::new(target).parent().unwrap())?.sync_all()?;
+                if let Some(parent) = Path::new(target).parent() {
+                    File::open(parent)?.sync_all()?;
+                }
             }
         }
     }
@@ -1074,9 +1089,11 @@ pub fn finalize(request_path: &str) -> Result<()> {
     let mut pairs = Vec::new();
     if preview {
         report["time"] = r["time"].clone();
+        let max_frame =
+            ((scene.output.duration * scene.output.fps as f64).ceil() as u64).saturating_sub(1);
         report["frame_index"] = json!(
-            ((r["time"].as_f64().unwrap() * scene.output.fps as f64).floor() as u64)
-                .min((scene.output.duration * scene.output.fps as f64).ceil() as u64 - 1)
+            ((r["time"].as_f64().unwrap_or(0.0) * scene.output.fps as f64).floor() as u64)
+                .min(max_frame)
         );
     } else {
         let temp_poster = PathBuf::from(format!("{}.poster.png", temp.display()));
@@ -1093,8 +1110,13 @@ pub fn finalize(request_path: &str) -> Result<()> {
             || renderer_manifest["frames"] != actual["frames"]
             || number(&renderer_manifest["fps"])
                 .is_none_or(|f| (f - scene.output.fps as f64).abs() > 0.0001)
-            || number(&renderer_manifest["duration"])
-                .is_none_or(|d| (d - number(&actual["duration"]).unwrap()).abs() > 0.002)
+            || match (
+                number(&renderer_manifest["duration"]),
+                number(&actual["duration"]),
+            ) {
+                (Some(d), Some(act)) => (d - act).abs() > 0.002,
+                _ => true,
+            }
             || number(&renderer_manifest["requested_duration"])
                 .is_none_or(|d| (d - scene.output.duration).abs() > 0.000001)
             || renderer_manifest["silent"] != !scene.audio.source()

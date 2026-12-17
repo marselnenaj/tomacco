@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{core::*, toolchain};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
@@ -536,8 +537,10 @@ pub fn submit(label: &str, mut spec: Value) -> Result {
         spec["exclusive"] = json!("");
     }
     spec["cwd"] = json!(path(s(&spec, "cwd"), true, true)?);
-    spec.as_object_mut().unwrap().remove("label");
-    spec.as_object_mut().unwrap().remove("project");
+    if let Some(obj) = spec.as_object_mut() {
+        obj.remove("label");
+        obj.remove("project");
+    }
     let id = uuid::Uuid::new_v4().simple().to_string();
     let db = database()?;
     // Serialize admission separately from the worker's workspace lock. A live
@@ -664,7 +667,9 @@ fn same_work(left: &Value, right: &Value) -> bool {
         let mut steps = value["steps"].clone();
         for step in steps.as_array_mut().into_iter().flatten() {
             if s(step, "protocol") == "flutter-machine" {
-                step.as_object_mut().unwrap().remove("protocol");
+                if let Some(obj) = step.as_object_mut() {
+                    obj.remove("protocol");
+                }
                 if let Some(args) = step["argv"].as_array_mut() {
                     args.retain(|arg| arg != "--machine");
                 }
@@ -1262,7 +1267,9 @@ fn execute_worker(db: &Connection, id: &str, spec: &Value) -> Result<(String, i3
             let mut flutter = json!({});
             let output = if !s(step, "output").is_empty() {
                 let target = PathBuf::from(s(step, "output"));
-                fs::create_dir_all(target.parent().unwrap())?;
+                if let Some(parent) = target.parent() {
+                    fs::create_dir_all(parent)?;
+                }
                 Some(PartialOutput {
                     temporary: target.with_file_name(format!(
                         "{}.{}.part",

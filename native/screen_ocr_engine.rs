@@ -534,7 +534,9 @@ impl Drop for Worker {
 fn nonblocking(fd: RawFd) -> Result<()> {
     // SAFETY: fd belongs to this worker's owned pipe; flags do not affect other
     // processes' descriptors or the MCP host's stdin/stdout.
+    // SAFETY: `fd` is a live pipe descriptor owned by the caller.
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+    // SAFETY: `fd` is a live pipe descriptor and `flags | O_NONBLOCK` is a valid status mask.
     if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
         return Err(std::io::Error::last_os_error().into());
     }

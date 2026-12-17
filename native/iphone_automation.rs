@@ -216,7 +216,9 @@ fn act(session: &str, step: &Value) -> Result {
     let mut query = step.clone();
     query["state"] = json!("present");
     let found = find(session, &query)?;
-    let matches = found["matches"].as_array().unwrap();
+    let matches = found["matches"]
+        .as_array()
+        .ok_or_else(|| Error::new("invalid_response", "Missing matches array"))?;
     if matches.len() != 1 {
         return Err(Error::new(
             "ambiguous_selector",

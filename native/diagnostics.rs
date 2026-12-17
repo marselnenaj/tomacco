@@ -85,7 +85,12 @@ fn without_environments(value: &mut Value) {
         Value::Object(map) => {
             for (key, item) in map.iter_mut() {
                 if key == "env" && item.is_object() {
-                    let names: Vec<String> = item.as_object().unwrap().keys().cloned().collect();
+                    let names: Vec<String> = item
+                        .as_object()
+                        .into_iter()
+                        .flatten()
+                        .map(|(k, _)| k.clone())
+                        .collect();
                     *item = json!({ "names": names });
                 } else {
                     without_environments(item);

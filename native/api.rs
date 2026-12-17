@@ -71,7 +71,11 @@ pub fn arguments(name: &str, args: &Value) -> Result {
     let op = operation(name)?;
     validate(args, &op["inputSchema"], "arguments")?;
     let mut args = args.clone();
-    for (key, spec) in op["inputSchema"]["properties"].as_object().unwrap() {
+    for (key, spec) in op["inputSchema"]["properties"]
+        .as_object()
+        .into_iter()
+        .flatten()
+    {
         if args.get(key).is_none() {
             if let Some(value) = spec.get("default") {
                 args[key] = value.clone();

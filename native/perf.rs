@@ -560,7 +560,7 @@ pub fn parse_meminfo(text: &str) -> Vec<Value> {
                             entry[*column] = json!(number.as_str().parse::<u64>().unwrap_or(0));
                         }
                     }
-                    if !name.is_empty() && !entry.as_object().unwrap().is_empty() {
+                    if !name.is_empty() && entry.as_object().is_some_and(|m| !m.is_empty()) {
                         process["summary"][name] = entry;
                     }
                 }

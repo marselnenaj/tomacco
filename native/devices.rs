@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{catalog, core::*, jobs, toolchain as tc};
 use serde_json::{Value, json};
 use std::{
@@ -112,7 +113,7 @@ pub fn listing(platform: &str) -> Result {
         let result = (|| -> Result<Vec<String>> {
             if let Some(tool) = tc::find_optional("idevice_id")? {
                 let value = run(argv(&[&tool, "-l"]))?;
-                let re = regex::Regex::new(r"^[A-Fa-f0-9-]{16,64}$").unwrap();
+                let re = regex::Regex::new(r"^[A-Fa-f0-9-]{16,64}$").expect("valid UDID regex");
                 Ok(s(&value, "stdout")
                     .lines()
                     .map(str::trim)
@@ -123,7 +124,7 @@ pub fn listing(platform: &str) -> Result {
                 let value = run(argv(&[&tc::find("xtool")?, "devices", "--no-wait"]))?;
                 let re =
                     regex::Regex::new(r"\b(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9a-fA-F]{40})\b")
-                        .unwrap();
+                        .expect("valid UDID regex");
                 let mut seen = HashSet::new();
                 Ok(re
                     .find_iter(s(&value, "stdout"))
@@ -344,7 +345,9 @@ fn label(a: &Value) -> Result {
     }
     if a.get("nickname").is_some() || a.get("pinned").is_some() {
         if record.is_empty() {
-            all.as_object_mut().unwrap().remove(&key);
+            if let Some(map) = all.as_object_mut() {
+                map.remove(&key);
+            }
         } else {
             all[&key] = Value::Object(record.clone());
         }
@@ -368,7 +371,7 @@ fn info(platform: &str, device: &str) -> Result {
         return run(argv(&[&tc::find("ideviceinfo")?, "-u", device]));
     }
     let output = run(sh(device, &["getprop"])?)?;
-    let re = regex::Regex::new(r"\[([^]]+)\]: \[([^]]*)\]").unwrap();
+    let re = regex::Regex::new(r"\[([^]]+)\]: \[([^]]*)\]").expect("valid getprop regex");
     let mut props = json!({});
     for caps in re.captures_iter(s(&output, "stdout")) {
         props[&caps[1]] = json!(&caps[2]);
@@ -405,7 +408,8 @@ pub fn launcher_component(device: &str, id: &str) -> Result<String> {
             id,
         ],
     )?)?;
-    let re = regex::Regex::new(&format!(r"^{}/[A-Za-z0-9_.$]+$", regex::escape(id))).unwrap();
+    let re = regex::Regex::new(&format!(r"^{}/[A-Za-z0-9_.$]+$", regex::escape(id)))
+        .map_err(|e| Error::new("invalid_argument", e.to_string()))?;
     let component = s(&value, "stdout")
         .lines()
         .map(str::trim)
@@ -463,7 +467,9 @@ fn app_log_filter(device: &str, id: &str) -> Result<Vec<String>> {
 fn screenshot(a: &Value) -> Result {
     let raw_device = s(a, "device");
     let target = output_path(s(a, "path"))?;
-    fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
     if crate::ios_sim::is_sim_device(raw_device) {
         return submit(
             "iOS simulator screenshot",
@@ -548,7 +554,7 @@ fn open_pixels(profile: &Value) -> Option<(u64, u64)> {
 }
 fn pixels_of(profile: &Value, pixels: &str, width: &str, height: &str) -> (u64, u64) {
     let physical: Vec<u64> = regex::Regex::new(r"\d+")
-        .unwrap()
+        .expect("valid digits regex")
         .find_iter(s(profile, pixels))
         .filter_map(|m| m.as_str().parse().ok())
         .collect();
@@ -592,16 +598,16 @@ fn avds() -> Result<Vec<Value>> {
             let mut source = "assigned";
             let mut profile = profiles
                 .as_array()
-                .unwrap()
-                .iter()
+                .into_iter()
+                .flatten()
                 .find(|p| s(p, "id") == value("tomacco.profile.id"));
             if profile.is_none() {
                 // Legacy AVDs: infer only an unambiguous resolution AND density.
                 source = "display-match";
                 let matches: Vec<_> = profiles
                     .as_array()
-                    .unwrap()
-                    .iter()
+                    .into_iter()
+                    .flatten()
                     .filter(|p| {
                         profile_pixels(p) == (width, height)
                             && (p["dpr"].as_f64().unwrap_or(0.0) * 160.0).round() as u64 == density
@@ -902,7 +908,9 @@ pub fn handle(op: &str, a: &Value) -> Result {
         }
         "android.record" => {
             let target = output_path(s(a, "path"))?;
-            fs::create_dir_all(target.parent().unwrap())?;
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)?;
+            }
             let name = uuid::Uuid::new_v4().simple().to_string();
             let remote = format!("/sdcard/tomacco-{name}.mp4");
             let mut pull = adb(device)?;
@@ -929,7 +937,7 @@ pub fn handle(op: &str, a: &Value) -> Result {
         "android.deep_link" => {
             let url = s(a, "url");
             if !regex::Regex::new(r"^[A-Za-z][A-Za-z0-9+.-]*://")
-                .unwrap()
+                .expect("valid URL scheme regex")
                 .is_match(url)
             {
                 return Err(Error::new(
@@ -1033,23 +1041,29 @@ pub fn handle(op: &str, a: &Value) -> Result {
         }
         "android.calibrate" => {
             let value = info("android", device)?;
-            let re = regex::Regex::new(r"(\d+)x(\d+)").unwrap();
+            let re = regex::Regex::new(r"(\d+)x(\d+)").expect("valid dimensions regex");
             let size = re
                 .captures_iter(s(&value, "display"))
                 .last()
                 .ok_or_else(|| {
                     Error::new("display_unavailable", "Device did not report wm size")
                 })?;
-            let re = regex::Regex::new(r":\s*(\d+)").unwrap();
+            let re = regex::Regex::new(r":\s*(\d+)").expect("valid density regex");
             let density = re
                 .captures_iter(s(&value, "density"))
                 .last()
                 .ok_or_else(|| {
                     Error::new("display_unavailable", "Device did not report density")
                 })?;
-            let w = size[1].parse::<f64>().unwrap();
-            let h = size[2].parse::<f64>().unwrap();
-            let dpr = density[1].parse::<f64>().unwrap() / 160.0;
+            let w = size[1].parse::<f64>().map_err(|_| {
+                Error::new("display_unavailable", "Invalid display width from device")
+            })?;
+            let h = size[2].parse::<f64>().map_err(|_| {
+                Error::new("display_unavailable", "Invalid display height from device")
+            })?;
+            let dpr = density[1].parse::<f64>().map_err(|_| {
+                Error::new("display_unavailable", "Invalid display density from device")
+            })? / 160.0;
             let profile = json!({"id":s(a,"profile_id"),"name":s(a,"name"),"platform":"android","width":(w/dpr).round() as u64,"height":(h/dpr).round() as u64,"dpr":dpr,"radius":28,"bezel":8,"cutout":"punch","colors":["#30353d"],"colorNames":["Device"],"pixels":format!("{w} × {h}"),"confidence":"device-measured-display","notes":"Display size/density read from adb wm. Frame, camera and insets need visual calibration.","safePortrait":{"top":32,"right":0,"bottom":24,"left":0},"safeLandscape":{"top":0,"right":0,"bottom":24,"left":32}});
             catalog::check(&profile)?;
             let temp = tempfile::NamedTempFile::new_in(home()?)?;
@@ -1730,8 +1744,16 @@ fn avd_profile(a: &Value) -> Result {
             "Only Tomacco managed AVDs can be calibrated",
         ));
     }
-    let _emulator_lock = avd_configuration_lock(target.parent().unwrap())?;
-    let dpr = profile["dpr"].as_f64().unwrap();
+    let target_parent = target.parent().ok_or_else(|| {
+        Error::new(
+            "invalid_path",
+            "AVD config path must have a parent directory",
+        )
+    })?;
+    let _emulator_lock = avd_configuration_lock(target_parent)?;
+    let dpr = profile["dpr"]
+        .as_f64()
+        .ok_or_else(|| Error::new("invalid_profile", "Device profile is missing numeric dpr"))?;
     let (w, h) = profile_pixels(&profile);
     let values = BTreeMap::from([
         ("hw.lcd.width", w.to_string()),
@@ -1789,11 +1811,7 @@ fn avd_profile(a: &Value) -> Result {
     atomic_write(&target, (lines.join("\n") + "\n").as_bytes())?;
     atomic_write(
         &home()?.join("avds").join(format!("{name}.ini")),
-        format!(
-            "avd.ini.encoding=UTF-8\npath={}\n",
-            target.parent().unwrap().display()
-        )
-        .as_bytes(),
+        format!("avd.ini.encoding=UTF-8\npath={}\n", target_parent.display()).as_bytes(),
     )?;
     let mut result = json!({"avd":name,"profile":s(a,"profile_id"),"resolution":[w,h],"density":values["hw.lcd.density"]});
     if let Some(open) = foldable {

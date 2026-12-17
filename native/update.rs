@@ -9,6 +9,7 @@
 //! _install`, see `install.rs`), so that its journal, backups and rollback
 //! hold for an update as for any other installation; rolling back and
 //! uninstalling run in this process.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{
     core::*,
     install,
@@ -1056,10 +1057,9 @@ pub fn configure(config: &mut Value, updates: &Value) -> Result<()> {
     }
     if let Some(file) = updates["token_file"].as_str() {
         if file.is_empty() {
-            config["updates"]
-                .as_object_mut()
-                .unwrap()
-                .remove("token_file");
+            if let Some(updates) = config["updates"].as_object_mut() {
+                updates.remove("token_file");
+            }
         } else {
             config["updates"]["token_file"] = json!(releases::secret(file)?);
         }
@@ -1887,7 +1887,9 @@ fn repair_interrupted(user: &Path) -> Result<()> {
         installer.rollback(&journal)?;
     }
     change_state(|state| {
-        state.as_object_mut().unwrap().remove("transaction");
+        if let Some(obj) = state.as_object_mut() {
+            obj.remove("transaction");
+        }
     })?;
     Ok(())
 }
@@ -1948,16 +1950,19 @@ pub fn worker(request: &str) -> Result<()> {
         eprintln!("Installing {version}");
         let installed = install_checked(&installer, &version);
         change_state(|state| {
-            state.as_object_mut().unwrap().remove("transaction");
+            if let Some(obj) = state.as_object_mut() {
+                obj.remove("transaction");
+            }
         })?;
         let journal = installed?;
         prune_installers(&version)?;
         change_state(|state| {
             state["last_install"] = json!({"from":current,"to":version,"journal":journal,
                 "script":script,"at":now()});
-            let object = state.as_object_mut().unwrap();
-            object.remove("last_failure");
-            object.remove("hold_version");
+            if let Some(object) = state.as_object_mut() {
+                object.remove("last_failure");
+                object.remove("hold_version");
+            }
         })?;
         eprintln!("Installed {version}. Restart to use it.");
         Ok(json!({"installed":version,"from":current,"restart_required":true}))
@@ -2010,7 +2015,9 @@ fn rollback() -> Result {
     let (from, to) = (s(last, "from").to_string(), s(last, "to").to_string());
     let held = to.clone();
     change_state(|state| {
-        state.as_object_mut().unwrap().remove("last_install");
+        if let Some(obj) = state.as_object_mut() {
+            obj.remove("last_install");
+        }
         // Installing it by itself again would undo what was just asked for.
         state["hold_version"] = json!(held);
     })?;

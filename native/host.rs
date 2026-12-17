@@ -113,7 +113,9 @@ fn group_line(groups: &str, gid: u32) -> Option<(&str, Vec<&str>)> {
 
 fn process_has_group(gid: u32) -> bool {
     let mut groups = vec![0 as libc::gid_t; 256];
+    // SAFETY: `groups` has capacity for 256 `gid_t` entries matching the length passed to `getgroups`.
     let count = unsafe { libc::getgroups(groups.len() as libc::c_int, groups.as_mut_ptr()) };
+    // SAFETY: `getegid` has no preconditions and always succeeds.
     let effective = unsafe { libc::getegid() };
     effective == gid || (count > 0 && groups[..count as usize].contains(&gid))
 }
@@ -123,7 +125,9 @@ fn read_only(path: &Path) -> bool {
     let Ok(name) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
         return false;
     };
+    // SAFETY: `libc::statvfs` is a plain C struct for which all-zeros is a valid initial state.
     let mut space: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `name` is a valid NUL-terminated CString and `space` is a valid writable `statvfs`.
     let measured = unsafe { libc::statvfs(name.as_ptr(), &mut space) } == 0;
     measured && space.f_flag & libc::ST_RDONLY != 0
 }
@@ -131,7 +135,9 @@ fn read_only(path: &Path) -> bool {
 pub fn free_bytes(path: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let name = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `libc::statvfs` is a plain C struct for which all-zeros is a valid initial state.
     let mut space: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `name` is a valid NUL-terminated CString and `space` is a valid writable `statvfs`.
     (unsafe { libc::statvfs(name.as_ptr(), &mut space) } == 0)
         .then(|| space.f_bavail as u64 * space.f_frsize as u64)
 }
@@ -1078,6 +1084,7 @@ mod tests {
         write("dev/dri/renderD128", "");
         write("dev/kvm", "");
         fs::set_permissions(r.join("dev/kvm"), fs::Permissions::from_mode(0o660)).unwrap();
+        // SAFETY: `getegid` has no preconditions and always succeeds.
         let gid = unsafe { libc::getegid() };
         write("usr/lib/group", &format!("kvm:x:{gid}:\n"));
         let facts = gather(

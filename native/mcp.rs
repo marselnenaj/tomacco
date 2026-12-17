@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{api, core::*, mcp_consent as consent, mcp_tools};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -51,15 +52,17 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
                 .read_until(b'\n', &mut line)?;
             if line.is_empty() {
                 // A question still waiting for an answer gets none now.
-                pending.lock().unwrap().clear();
+                pending.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 // The client closed its end: calls still running get a few
                 // seconds to answer (a piped script reads its answers after
                 // closing), then are cancelled so the server can exit.
                 let deadline = std::time::Instant::now() + EOF_GRACE;
-                while !active.lock().unwrap().is_empty() && std::time::Instant::now() < deadline {
+                while !active.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+                    && std::time::Instant::now() < deadline
+                {
                     std::thread::sleep(std::time::Duration::from_millis(20));
                 }
-                for token in active.lock().unwrap().values() {
+                for token in active.lock().unwrap_or_else(|e| e.into_inner()).values() {
                     token.store(true, Ordering::Relaxed);
                 }
                 return Ok(());
@@ -95,7 +98,10 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
                 && (request.get("result").is_some() || request.get("error").is_some())
             {
                 // The client's answer to a request of ours, such as elicitation/create.
-                let waiting = pending.lock().unwrap().remove(&request["id"].to_string());
+                let waiting = pending
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(&request["id"].to_string());
                 if let Some(waiting) = waiting {
                     let _ = waiting.send(request);
                 }
@@ -113,8 +119,10 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
             let params = request.get("params").cloned().unwrap_or(json!({}));
             let Some(id) = request.get("id") else {
                 if method == "notifications/cancelled" {
-                    if let Some(token) =
-                        active.lock().unwrap().get(&params["requestId"].to_string())
+                    if let Some(token) = active
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .get(&params["requestId"].to_string())
                     {
                         token.store(true, Ordering::Relaxed)
                     }
@@ -174,7 +182,7 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
             let key = id.to_string();
             let token = Arc::new(AtomicBool::new(false));
             {
-                let mut requests = active.lock().unwrap();
+                let mut requests = active.lock().unwrap_or_else(|e| e.into_inner());
                 if requests.contains_key(&key) {
                     respond(
                         &sink,
@@ -214,12 +222,15 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
                     let (answer, answered) = std::sync::mpsc::channel();
                     pending
                         .lock()
-                        .unwrap()
+                        .unwrap_or_else(|e| e.into_inner())
                         .insert(json!(id).to_string(), answer);
                     let request = json!({"jsonrpc":"2.0","id":id,"method":"elicitation/create",
                         "params":{"mode":"form","message":message,"requestedSchema":schema}});
                     if respond(sink, &request).is_err() {
-                        pending.lock().unwrap().remove(&json!(id).to_string());
+                        pending
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .remove(&json!(id).to_string());
                         return None;
                     }
                     let deadline = std::time::Instant::now() + ELICITATION_WAIT;
@@ -236,7 +247,10 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
                             Err(_) => {}
                         }
                     };
-                    pending.lock().unwrap().remove(&json!(id).to_string());
+                    pending
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .remove(&json!(id).to_string());
                     reply.and_then(|reply| reply.get("result").cloned())
                 };
                 let follower = Follower::new(&method, &params, level);
@@ -267,7 +281,10 @@ pub fn serve(mut source: impl BufRead, sink: impl Write + Send) -> Result<()> {
                 if !token.load(Ordering::Relaxed) {
                     let _ = respond(sink, &result);
                 }
-                active.lock().unwrap().remove(&key);
+                active
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(&key);
             });
         }
     })

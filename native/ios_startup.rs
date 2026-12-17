@@ -578,7 +578,7 @@ impl Launcher for Iphone {
                 let reason = self
                     .stream_error
                     .lock()
-                    .unwrap()
+                    .unwrap_or_else(|e| e.into_inner())
                     .clone()
                     .unwrap_or_else(|| "go-ios ended the screenshot stream".into());
                 Err(Error::new("startup_unobserved", reason).remedy(
@@ -637,7 +637,7 @@ impl Launcher for Iphone {
     fn first_log_ms(&mut self, since_ms: f64) -> Option<f64> {
         self.logs
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .iter()
             .copied()
             .find(|at| *at >= since_ms)
@@ -668,7 +668,8 @@ fn stream(
     let times = arrivals.clone();
     let failed = error.clone();
     std::thread::spawn(move || {
-        let fail = |message: String| *failed.lock().unwrap() = Some(message);
+        let fail =
+            |message: String| *failed.lock().unwrap_or_else(|e| e.into_inner()) = Some(message);
         let deadline = Instant::now() + Duration::from_secs(30);
         let mut connection = loop {
             match std::net::TcpStream::connect(("127.0.0.1", port)) {
@@ -701,7 +702,10 @@ fn stream(
                 Err(error) => return fail(error.message),
             };
             for picture in found {
-                times.lock().unwrap().push_back(elapsed_ms(base));
+                times
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push_back(elapsed_ms(base));
                 if input
                     .write_all(&picture)
                     .and_then(|_| input.flush())
@@ -715,7 +719,11 @@ fn stream(
     std::thread::spawn(move || {
         let mut frame = vec![0u8; GRID_WIDTH * GRID_HEIGHT];
         while output.read_exact(&mut frame).is_ok() {
-            let Some(at) = arrivals.lock().unwrap().pop_front() else {
+            let Some(at) = arrivals
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .pop_front()
+            else {
                 break;
             };
             if sender.send((at, frame.clone())).is_err() {
@@ -735,7 +743,10 @@ fn follow_log(child: &mut Child, process: String, base: Instant) -> Arc<Mutex<Ve
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
             if iphone_device::keep(&line, &process, "").is_some() {
-                noted.lock().unwrap().push(elapsed_ms(base));
+                noted
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(elapsed_ms(base));
             }
         }
     });

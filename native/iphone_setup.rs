@@ -290,7 +290,7 @@ pub fn handle(op: &str, a: &Value) -> Result {
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::null());
-                // The terminal owns the interactive secret prompts, never a job log.
+                // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setsid`.
                 unsafe {
                     command.pre_exec(|| {
                         if libc::setsid() < 0 {

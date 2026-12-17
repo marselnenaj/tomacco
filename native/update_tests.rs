@@ -994,6 +994,7 @@ fn an_installation_by_the_installer_can_be_updated() {
 
 #[test]
 fn an_unwritable_installation_is_left_alone() {
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
     if unsafe { libc::geteuid() } == 0 {
         return; // Permissions do not stop root.
     }

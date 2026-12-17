@@ -120,6 +120,44 @@ class ConsistencyTests(unittest.TestCase):
                     for flag in command.split():
                         self.assertIn(flag, manual, f"{path}: tomaccoctl has no flag {flag}")
 
+    def test_public_docs_contain_no_local_paths_private_ips_or_internal_snapshots(self):
+        """Public docs must not leak workstation home paths, Tailscale/RFC6598 IPs,
+        or internal agent progress/review JSON snapshots."""
+        allowed_home_users = {"me", "you", "user", "tomacco", "builder", "dev", "alice", "bob", "ubuntu", "runner"}
+        allowed_macos_users = {"me", "you", "user", "dev", "alice", "bob", "build"}
+        listed = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "--", "docs", "README.md", "CONTRIBUTING.md", "SECURITY.md"],
+            capture_output=True, text=True, check=False,
+        ).stdout.splitlines()
+        if not listed:
+            listed = [
+                str(fp.relative_to(ROOT))
+                for fp in [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", *(ROOT / "docs").rglob("*")]
+                if fp.is_file()
+            ]
+        home_re = re.compile(r"/home/([A-Za-z0-9._-]+)")
+        macos_re = re.compile(r"/Users/([A-Za-z0-9._-]+)")
+        rfc6598_re = re.compile(r"\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}\b")
+        problems = []
+        for rel in sorted(listed):
+            if rel.startswith("docs/flows/") or (rel.startswith("docs/") and rel.endswith("-progress.json")):
+                problems.append(f"{rel}: internal agent progress/flow snapshot must not be tracked in public docs")
+                continue
+            full = ROOT / rel
+            if not full.is_file() or full.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".ttf"}:
+                continue
+            text = full.read_text(encoding="utf-8", errors="replace")
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for m in home_re.finditer(line):
+                    if m.group(1) not in allowed_home_users:
+                        problems.append(f"{rel}:{lineno}: leaks local path {m.group(0)}")
+                for m in macos_re.finditer(line):
+                    if m.group(1) not in allowed_macos_users:
+                        problems.append(f"{rel}:{lineno}: leaks local macOS path {m.group(0)}")
+                for m in rfc6598_re.finditer(line):
+                    problems.append(f"{rel}:{lineno}: leaks RFC6598/Tailscale IP {m.group(0)}")
+        self.assertEqual(problems, [], "\n".join(problems))
+
 
 if __name__ == "__main__":
     unittest.main()

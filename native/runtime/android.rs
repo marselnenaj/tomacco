@@ -1,4 +1,5 @@
 //! scrcpy 4.1 transport. The separately installed upstream server supplies OS pixels.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use super::*;
 use crate::devices;
 use std::net::{Shutdown, TcpStream};
@@ -8,14 +9,13 @@ pub fn server_path(a: &Value) -> Result<PathBuf> {
         return path(s(a, "server"), false, true);
     }
     let client = PathBuf::from(tc::find("scrcpy")?);
-    for candidate in [
-        client.parent().unwrap().join("scrcpy-server"),
-        client
-            .parent()
-            .unwrap()
-            .join("../share/scrcpy/scrcpy-server"),
-        PathBuf::from("/usr/share/scrcpy/scrcpy-server"),
-    ] {
+    let mut candidates = Vec::with_capacity(3);
+    if let Some(dir) = client.parent() {
+        candidates.push(dir.join("scrcpy-server"));
+        candidates.push(dir.join("../share/scrcpy/scrcpy-server"));
+    }
+    candidates.push(PathBuf::from("/usr/share/scrcpy/scrcpy-server"));
+    for candidate in candidates {
         if candidate.is_file() {
             return Ok(candidate.canonicalize()?);
         }
@@ -117,7 +117,7 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Android> {
     };
     shared
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .update(json!({"adb_port":port,"scrcpy_id":scid}))?;
     let args = vec![
         "env".into(),
@@ -138,7 +138,12 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Android> {
     let mut server = spawn(&devices::shell(device, &args)?, &dir.join("server.log"))?;
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut video = loop {
-        if shared.lock().unwrap().stopped.load(Ordering::Relaxed) {
+        if shared
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .stopped
+            .load(Ordering::Relaxed)
+        {
             return Err(Error::new("runtime_stopped", "Connection was cancelled"));
         }
         if server.0.try_wait()?.is_some() {
@@ -193,7 +198,7 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Android> {
         ));
     }
     let (width, height) = dimensions(&header)?;
-    shared.lock().unwrap().update(json!({"name":device_name,"width":width,"height":height,"codec":"h264","transport":"adb/scrcpy-4.1","packetization":"access-unit","fps_limit":n(a,"fps")}))?;
+    shared.lock().unwrap_or_else(|e| e.into_inner()).update(json!({"name":device_name,"width":width,"height":height,"codec":"h264","transport":"adb/scrcpy-4.1","packetization":"access-unit","fps_limit":n(a,"fps")}))?;
     // An idle Android display need not emit frames. Drop shuts down this socket.
     video.set_read_timeout(None)?;
     let mut reader = video.try_clone()?;
@@ -206,12 +211,16 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Android> {
                 if header[0] & 0x80 != 0 {
                     let (width, height) = dimensions(&header)?;
                     hub.lock()
-                        .unwrap()
+                        .unwrap_or_else(|e| e.into_inner())
                         .update(json!({"width":width,"height":height}))?;
                     continue;
                 }
-                let flags = u64::from_be_bytes(header[..8].try_into().unwrap());
-                let size = u32::from_be_bytes(header[8..].try_into().unwrap()) as usize;
+                let flags = u64::from_be_bytes([
+                    header[0], header[1], header[2], header[3], header[4], header[5], header[6],
+                    header[7],
+                ]);
+                let size =
+                    u32::from_be_bytes([header[8], header[9], header[10], header[11]]) as usize;
                 if size == 0 || size > 16 * 1024 * 1024 {
                     return Err(Error::new(
                         "video_protocol",
@@ -220,14 +229,18 @@ pub fn connect(a: &Value, shared: Shared, dir: &Path) -> Result<Android> {
                 }
                 let mut bytes = vec![0; size];
                 reader.read_exact(&mut bytes)?;
-                hub.lock()
-                    .unwrap()
-                    .video(bytes, flags & (1 << 62) != 0, flags & (1 << 61) != 0);
+                hub.lock().unwrap_or_else(|e| e.into_inner()).video(
+                    bytes,
+                    flags & (1 << 62) != 0,
+                    flags & (1 << 61) != 0,
+                );
             }
         })();
-        let mut h = hub.lock().unwrap();
+        let mut h = hub.lock().unwrap_or_else(|e| e.into_inner());
         if !h.stopped.load(Ordering::Relaxed) {
-            let _ = h.update(json!({"error":result.unwrap_err().message}));
+            if let Err(err) = result {
+                let _ = h.update(json!({"error": err.message}));
+            }
             h.stopped.store(true, Ordering::Relaxed);
         }
     });
@@ -409,8 +422,8 @@ pub fn paste(device: &str, text: &str) -> Result {
     Ok(json!({"delivered":true,"method":"clipboard","bytes":text.len()}))
 }
 fn dimensions(header: &[u8; 12]) -> Result<(u32, u32)> {
-    let width = u32::from_be_bytes(header[4..8].try_into().unwrap());
-    let height = u32::from_be_bytes(header[8..12].try_into().unwrap());
+    let width = u32::from_be_bytes([header[4], header[5], header[6], header[7]]);
+    let height = u32::from_be_bytes([header[8], header[9], header[10], header[11]]);
     if width == 0 || height == 0 || width > 16384 || height > 16384 {
         return Err(Error::new("video_protocol", "Invalid display dimensions"));
     }
@@ -425,7 +438,8 @@ pub fn keyboard_state(dump: &str) -> (Option<bool>, Option<bool>) {
         .lines()
         .find_map(|line| line.trim().strip_prefix("mInputShown="))
         .map(|v| v.trim().starts_with("true"));
-    let input_type = regex::Regex::new(r"inputType=(?:0x)?([0-9a-fA-F]+)").unwrap();
+    let input_type =
+        regex::Regex::new(r"inputType=(?:0x)?([0-9a-fA-F]+)").expect("valid inputType regex");
     let editor = dump
         .lines()
         .filter(|line| {
@@ -467,7 +481,7 @@ impl Android {
     /// One touch event of pointer `id`, at 0..1 of the display. scrcpy turns
     /// a down or up of a second pointer into ACTION_POINTER_DOWN/UP itself.
     fn touch_pointer(&mut self, id: u64, nx: f64, ny: f64, phase: u8) -> Result<()> {
-        let h = self.shared.lock().unwrap();
+        let h = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         let width = n(&h.state, "width") as u16;
         let height = n(&h.state, "height") as u16;
         let x = (nx.clamp(0.0, 1.0) * f64::from(width.max(1) - 1)).round() as u32;
@@ -640,7 +654,7 @@ impl Device for Android {
     fn geometry(&mut self) -> Result {
         // scrcpy sends a new display header whenever the display turns, and
         // the video thread records it: no adb call is needed.
-        let h = self.shared.lock().unwrap();
+        let h = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         let (width, height) = (n(&h.state, "width") as u32, n(&h.state, "height") as u32);
         drop(h);
         Ok(
@@ -724,10 +738,16 @@ impl Device for Android {
 /// The device's screen as a PNG at `target`, through `adb exec-out screencap`,
 /// within 10 seconds and without a job.
 pub fn screencap(device: &str, target: &Path) -> Result<()> {
-    fs::create_dir_all(target.parent().unwrap())?;
+    let parent = target.parent().ok_or_else(|| {
+        Error::new(
+            "invalid_path",
+            "Screenshot target must have a parent directory",
+        )
+    })?;
+    fs::create_dir_all(parent)?;
     let temp = tempfile::Builder::new()
         .suffix(".png")
-        .tempfile_in(target.parent().unwrap())?;
+        .tempfile_in(parent)?;
     let mut args = devices::adb(device)?;
     args.extend(argv(&["exec-out", "screencap", "-p"]));
     let mut command = Command::new(&args[0]);

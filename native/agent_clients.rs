@@ -2920,7 +2920,7 @@ mod tests {
         .into_iter()
         .collect();
         let env = Environment::new(home.path().to_path_buf(), vars, vec![bin]);
-        // SAFETY of the test: the stand-in reads XDG_CONFIG_HOME from the process.
+        // SAFETY: isolated test sets XDG_CONFIG_HOME for this single-threaded lookup test.
         unsafe { std::env::set_var("XDG_CONFIG_HOME", &config) };
         let options = options("/opt/tomacco/tomaccoctl");
         let resolved = resolve(ClientId::OpenCode, &env, &options);
@@ -2935,6 +2935,7 @@ mod tests {
             "mcp add --global tomacco -- /opt/tomacco/tomaccoctl mcp\n"
         );
         assert_eq!(inspect(&resolved, &options).state, State::Connected);
+        // SAFETY: restores the process environment variable set at the start of this test.
         unsafe { std::env::remove_var("XDG_CONFIG_HOME") };
     }
 

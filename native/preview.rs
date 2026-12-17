@@ -18,6 +18,7 @@ pub fn socket_directory() -> Result<PathBuf> {
     if directory.as_os_str().len() + 54 >= 104 {
         directory = PathBuf::from(format!(
             "/tmp/tomacco-{}-{}",
+            // SAFETY: `getuid` has no preconditions and always succeeds.
             unsafe { libc::getuid() },
             &digest(data.as_os_str().as_encoded_bytes())[..16]
         ));
@@ -27,6 +28,7 @@ pub fn socket_directory() -> Result<PathBuf> {
         // hold a socket they swapped in, so it is not trusted.
         if meta.file_type().is_symlink()
             || !meta.is_dir()
+            // SAFETY: `getuid` has no preconditions and always succeeds.
             || meta.uid() != unsafe { libc::getuid() }
             || meta.mode() & 0o022 != 0
         {
@@ -43,7 +45,9 @@ pub fn call(method: &str, params: Value, session: &str, timeout: u64) -> Result 
     let path = socket_directory()?.join(format!("preview-{session}.sock"));
     let invoke = || -> Result {
         let meta = fs::symlink_metadata(&path)?;
-        if meta.uid() != unsafe { libc::getuid() } || !meta.file_type().is_socket() {
+        // SAFETY: `getuid` has no preconditions and always succeeds.
+        let uid = unsafe { libc::getuid() };
+        if meta.uid() != uid || !meta.file_type().is_socket() {
             return Err(Error::new(
                 "invalid_session",
                 "Preview socket is not owned by the current user",
@@ -103,7 +107,9 @@ pub fn peer_pid(session: &str) -> Option<u32> {
         .ok()?
         .join(format!("preview-{session}.sock"));
     let meta = fs::symlink_metadata(&path).ok()?;
-    if meta.uid() != unsafe { libc::getuid() } || !meta.file_type().is_socket() {
+    // SAFETY: `getuid` has no preconditions and always succeeds.
+    let uid = unsafe { libc::getuid() };
+    if meta.uid() != uid || !meta.file_type().is_socket() {
         return None;
     }
     let client = UnixStream::connect(&path).ok()?;
@@ -124,8 +130,9 @@ pub fn peer_pid(session: &str) -> Option<u32> {
             &mut length,
         )
     };
-    (done == 0 && credentials.pid > 0 && credentials.uid == unsafe { libc::getuid() })
-        .then_some(credentials.pid as u32)
+    // SAFETY: `getuid` has no preconditions and always succeeds.
+    let uid = unsafe { libc::getuid() };
+    (done == 0 && credentials.pid > 0 && credentials.uid == uid).then_some(credentials.pid as u32)
 }
 pub fn sessions() -> Result {
     let mut values = Vec::new();
@@ -215,10 +222,14 @@ pub fn handle(op: &str, a: &Value) -> Result {
         }
         _ => {
             let mut params = a.clone();
-            params.as_object_mut().unwrap().remove("session");
+            if let Some(map) = params.as_object_mut() {
+                map.remove("session");
+            }
             if op == "preview.capture" {
                 let path = output_path(s(a, "path"))?;
-                fs::create_dir_all(path.parent().unwrap())?;
+                if let Some(parent) = path.parent() {
+                    fs::create_dir_all(parent)?;
+                }
                 params["path"] = json!(path);
             }
             call(op.trim_start_matches("preview."), params, session, 30)

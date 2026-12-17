@@ -4,6 +4,7 @@
 //! descriptions. `grouped` offers one tool per area, such as `android`,
 //! which takes an operation's name and its arguments. `TOMACCO_MCP_TOOLS`
 //! picks one; `full` is the default.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{api, core::*};
 use serde_json::{Map, Value, json};
 use std::sync::OnceLock;
@@ -50,8 +51,8 @@ pub fn list(mode: Mode) -> &'static Value {
         Mode::Compact => COMPACT.get_or_init(|| {
             let mut tools: Vec<Value> = api::manifest()
                 .as_array()
-                .unwrap()
-                .iter()
+                .into_iter()
+                .flatten()
                 .map(compact)
                 .collect();
             tools.push(schema_tool());
@@ -135,7 +136,7 @@ fn areas() -> &'static [(&'static str, Vec<&'static Value>)] {
     static AREAS: OnceLock<Vec<(&'static str, Vec<&'static Value>)>> = OnceLock::new();
     AREAS.get_or_init(|| {
         let mut areas: Vec<(&str, Vec<&Value>)> = Vec::new();
-        for op in api::manifest().as_array().unwrap() {
+        for op in api::manifest().as_array().into_iter().flatten() {
             let name = area(s(op, "name"));
             match areas.iter_mut().find(|(area, _)| *area == name) {
                 Some((_, ops)) => ops.push(op),

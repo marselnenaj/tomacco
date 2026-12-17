@@ -60,6 +60,13 @@ class Pins(unittest.TestCase):
         for setting in ("GPL", "NONFREE", "VERSION3"):
             self.assertIn(f"grep -q '^#define CONFIG_{setting} 0' config.h", dockerfile)
 
+    def test_both_portable_builders_default_to_a_non_root_user(self):
+        for name in ("Dockerfile", "Dockerfile.aarch64"):
+            text = (ROOT / "packaging/portable" / name).read_text()
+            users = re.findall(r"(?m)^USER (\S+)$", text)
+            self.assertTrue(users, f"{name} has no USER instruction")
+            self.assertNotIn(users[-1], ("root", "0"), f"{name} defaults to root")
+
     def test_rust_is_at_least_the_declared_minimum(self):
         declared = re.search(r'rust-version = "([0-9.]+)"', (ROOT / "Cargo.toml").read_text()).group(1)
         pinned = re.search(r"ARG RUST_VERSION=([0-9.]+)", (ROOT / "packaging/portable/Dockerfile").read_text()).group(1)

@@ -38,7 +38,9 @@ fn no_existing(value: &str) -> Result<PathBuf> {
             "Choose a new release output path",
         ));
     }
-    fs::create_dir_all(p.parent().unwrap())?;
+    if let Some(parent) = p.parent() {
+        fs::create_dir_all(parent)?;
+    }
     Ok(p)
 }
 pub fn handle(op: &str, a: &Value) -> Result {
@@ -112,7 +114,9 @@ fn publish(source: &Path, target: &Path, private: bool) -> Result<()> {
             e.into()
         }
     })?;
-    fs::File::open(target.parent().unwrap())?.sync_all()?;
+    if let Some(parent) = target.parent() {
+        std::fs::File::open(parent)?.sync_all()?;
+    }
     Ok(())
 }
 pub fn worker(file: &str) -> Result<()> {

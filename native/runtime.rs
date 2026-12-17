@@ -1,4 +1,5 @@
 //! Persistent native display sessions. Video and input never pass through the web preview.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{api, core::*, toolchain as tc};
 use serde_json::{Value, json};
 use std::{
@@ -86,6 +87,7 @@ pub struct Hub {
 fn peer_closed(socket: &std::os::unix::net::UnixStream) -> bool {
     use std::os::fd::AsRawFd;
     let mut byte = 0u8;
+    // SAFETY: `socket` is a live fd and `&mut byte` is a valid 1-byte buffer for `MSG_PEEK | MSG_DONTWAIT`.
     let read = unsafe {
         libc::recv(
             socket.as_raw_fd(),
@@ -101,8 +103,10 @@ impl Hub {
         self.viewers.load(Ordering::Relaxed)
     }
     pub fn update(&mut self, patch: Value) -> Result<()> {
-        for (key, value) in patch.as_object().unwrap() {
-            self.state[key] = value.clone();
+        if let Some(map) = patch.as_object() {
+            for (key, value) in map {
+                self.state[key] = value.clone();
+            }
         }
         atomic_json(&self.state_file, &self.state)
     }
@@ -400,6 +404,7 @@ fn sockets() -> Result<PathBuf> {
     // Room for the directory name and "/<session>-idb.sock".
     let path = socket_root(84).join(format!(
         "tomacco-live-{}-{}",
+        // SAFETY: `geteuid` has no preconditions and always succeeds.
         unsafe { libc::geteuid() },
         &digest(home()?.to_string_lossy().as_bytes())[..16]
     ));
@@ -649,6 +654,7 @@ fn start(a: &Value) -> Result {
         .stdin(Stdio::null())
         .stdout(output.try_clone()?)
         .stderr(output);
+    // SAFETY: `pre_exec` invokes only async-signal-safe `libc::setsid`.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() < 0 {
@@ -745,7 +751,7 @@ fn wait_listener(listener: &UnixListener) {
         events: libc::POLLIN,
         revents: 0,
     };
-    // Wake immediately on input; a bounded timeout lets stopped workers exit.
+    // SAFETY: `descriptor` is a valid single-element `pollfd` slice for `libc::poll`.
     unsafe {
         libc::poll(&mut descriptor, 1, 100);
     }
@@ -795,7 +801,7 @@ pub fn worker(id: &str) -> Result<()> {
         Err(error) => {
             shared
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .update(json!({"status":"failed","error":error.message,"ended":now()}))?;
             for key in ["video_socket", "control_socket"] {
                 let _ = fs::remove_file(s(&state, key));
@@ -813,7 +819,7 @@ pub fn worker(id: &str) -> Result<()> {
             if let Ok((socket, _)) = video.accept() {
                 let (tx, rx) = mpsc::sync_channel::<Packet>(512);
                 let replay = {
-                    let mut h = hub.lock().unwrap();
+                    let mut h = hub.lock().unwrap_or_else(|e| e.into_inner());
                     if h.clients.len() >= 32 {
                         continue;
                     }
@@ -823,7 +829,11 @@ pub fn worker(id: &str) -> Result<()> {
                     replay
                 };
                 let stopped = stopping.clone();
-                let viewers = hub.lock().unwrap().viewers.clone();
+                let viewers = hub
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .viewers
+                    .clone();
                 thread::spawn(move || serve_video(socket, replay, rx, stopped, viewers));
             }
         }
@@ -856,9 +866,12 @@ pub fn worker(id: &str) -> Result<()> {
                         let value: Value = serde_json::from_slice(&bytes)?;
                         let op = s(&value, "operation");
                         let result = if op == "state" {
-                            Ok(hub.lock().unwrap().state.clone())
+                            Ok(hub.lock().unwrap_or_else(|e| e.into_inner()).state.clone())
                         } else if op == "stop" {
-                            hub.lock().unwrap().stopped.store(true, Ordering::Relaxed);
+                            hub.lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .stopped
+                                .store(true, Ordering::Relaxed);
                             Ok(json!({"stopping":true}))
                         } else {
                             let (tx, rx) = mpsc::sync_channel(1);
@@ -899,7 +912,7 @@ pub fn worker(id: &str) -> Result<()> {
         } else {
             Box::new(iphone::connect(&spec, shared.clone(), &dir)?)
         };
-        shared.lock().unwrap().update(
+        shared.lock().unwrap_or_else(|e| e.into_inner()).update(
             json!({"status":"connected","input_capabilities":advertised(device.as_ref())}),
         )?;
         // The device this session shows, as reservations and the request
@@ -910,7 +923,11 @@ pub fn worker(id: &str) -> Result<()> {
             s(&spec, "device"),
         );
         target.session = Some(id.to_string());
-        let transport = s(&shared.lock().unwrap().state, "transport").to_string();
+        let transport = s(
+            &shared.lock().unwrap_or_else(|e| e.into_inner()).state,
+            "transport",
+        )
+        .to_string();
         let instance = format!("session:{id}:{}", crate::coordination::ledger::instance());
         // A recording of a UI test (testing.record) takes Android input.
         let mut recording = if s(&spec, "platform") == "android" {
@@ -957,7 +974,11 @@ pub fn worker(id: &str) -> Result<()> {
                     "geometry" => device.geometry(),
                     "context" => device.context(),
                     "observe" => api::arguments("runtime.observe", &command.args).and_then(|a| {
-                        let state = shared.lock().unwrap().state.clone();
+                        let state = shared
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .state
+                            .clone();
                         observe(device.as_mut(), &a, &state, &dir.join("observe.png"))
                     }),
                     "gesture" => api::arguments("runtime.gesture", &command.args)
@@ -986,7 +1007,7 @@ pub fn worker(id: &str) -> Result<()> {
         let _ = audio::stop(id);
     }
     {
-        let mut hub = shared.lock().unwrap();
+        let mut hub = shared.lock().unwrap_or_else(|e| e.into_inner());
         let patch = match &result {
             Ok(_) => {
                 json!({"status":if s(&hub.state,"error").is_empty(){"disconnected"}else{"failed"},"ended":now()})

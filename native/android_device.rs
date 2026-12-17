@@ -485,7 +485,9 @@ pub fn app_files(a: &Value) -> Result {
             json!({"device":device,"bundle_id":id,"path":remote,"files":file_list(&listing)}),
         );
     };
-    std::fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
     // exec-out passes stderr into the archive and loses the exit status, so
     // the path was checked above and tar's messages are dropped.
     let mut command = devices::adb(device)?;

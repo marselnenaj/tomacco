@@ -28,7 +28,9 @@ fn capture(a: &Value) -> Result {
         Some(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+"),
     )?;
     let target = output_path(s(a, "path"))?;
-    fs::create_dir_all(target.parent().unwrap())?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
     let config = format!(
         r#"buffers {{ size_kb: {} fill_policy: RING_BUFFER }}
     duration_ms: {}

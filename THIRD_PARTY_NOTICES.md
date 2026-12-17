@@ -348,7 +348,7 @@ follow the table.
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 | Copyright (c) 2020-2025 The RustCrypto Project Developers | https://github.com/RustCrypto/utils |
 | crc32fast | 1.5.3 | MIT OR Apache-2.0 | Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors | https://github.com/srijs/rust-crc32fast |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | Copyright (c) 2021 RustCrypto Developers | https://github.com/RustCrypto/traits |
-| curve25519-dalek | 5.0.0 | BSD-3-Clause | Copyright (c) 2016-2021 isis agora lovecruft; Copyright (c) 2016-2021 Henry de Valence | https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek |
+| curve25519-dalek | 5.1.0 | BSD-3-Clause | Copyright (c) 2016-2021 isis agora lovecruft; Copyright (c) 2016-2021 Henry de Valence | https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek |
 | curve25519-dalek-derive | 0.1.1 | MIT/Apache-2.0 | The crate authors (no notice line in the license file) | https://github.com/dalek-cryptography/curve25519-dalek |
 | digest | 0.11.3 | MIT OR Apache-2.0 | Copyright (c) 2017 Artyom Pavlov | https://github.com/RustCrypto/traits |
 | ed25519 | 3.0.0 | Apache-2.0 OR MIT | Copyright (c) 2018-2023 RustCrypto Developers | https://github.com/RustCrypto/signatures |
@@ -415,7 +415,7 @@ follow the table.
 | serde | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
 | serde_derive | 1.0.230 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/serde |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/json |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | Authors: Erick Tryzelaar, David Tolnay | https://github.com/serde-rs/json |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | Authors: David Tolnay | https://github.com/dtolnay/serde-repr |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Copyright (c) 2006-2009 Graydon Hoare; Copyright (c) 2009-2013 Mozilla Foundation; Copyright (c) 2016 Artyom Pavlov | https://github.com/RustCrypto/hashes |
 | signature | 3.0.0 | Apache-2.0 OR MIT | Copyright (c) 2018-2023 RustCrypto Developers | https://github.com/RustCrypto/traits |

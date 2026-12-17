@@ -159,7 +159,9 @@ fn stamp() -> String {
         .unwrap_or_default()
         .as_secs() as libc::time_t;
     // SAFETY: tm is plain data, filled by localtime_r from a valid time_t.
+    // SAFETY: `libc::tm` is a plain C struct for which all-zeros is a valid initial state.
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: `seconds` and `tm` are valid pointers for `localtime_r`.
     unsafe { libc::localtime_r(&seconds, &mut tm) };
     format!(
         "{:04}-{:02}-{:02}-{:02}{:02}{:02}",

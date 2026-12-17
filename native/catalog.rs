@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::core::*;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -22,7 +23,7 @@ pub fn check(profile: &Value) -> Result<()> {
             "Foldables require both openWidth and openHeight",
         ));
     }
-    let source_pattern = regex::Regex::new(r"^https?://[^\s]+$").unwrap();
+    let source_pattern = regex::Regex::new(r"^https?://[^\s]+$").expect("valid URL regex");
     for key in ["source", "designSource"] {
         let value = s(profile, key);
         if !value.is_empty() && !source_pattern.is_match(value) {
@@ -41,10 +42,13 @@ pub fn check(profile: &Value) -> Result<()> {
         if profile.get(key).is_none() {
             continue;
         }
-        let (mut w, mut h) = (
-            profile["width"].as_f64().unwrap(),
-            profile["height"].as_f64().unwrap(),
-        );
+        let (Some(mut w), Some(mut h)) = (profile["width"].as_f64(), profile["height"].as_f64())
+        else {
+            return Err(Error::new(
+                "invalid_profile",
+                "Profile width and height must be numbers",
+            ));
+        };
         if key.starts_with("open") {
             w = profile["openWidth"].as_f64().unwrap_or(w);
             h = profile["openHeight"].as_f64().unwrap_or(h);
@@ -55,9 +59,18 @@ pub fn check(profile: &Value) -> Result<()> {
             (w.min(h), w.max(h))
         };
         let area = &profile[key];
-        if area["left"].as_f64().unwrap() + area["right"].as_f64().unwrap() >= w
-            || area["top"].as_f64().unwrap() + area["bottom"].as_f64().unwrap() >= h
-        {
+        let (Some(left), Some(right), Some(top), Some(bottom)) = (
+            area["left"].as_f64(),
+            area["right"].as_f64(),
+            area["top"].as_f64(),
+            area["bottom"].as_f64(),
+        ) else {
+            return Err(Error::new(
+                "invalid_profile",
+                format!("{key} insets must be numbers"),
+            ));
+        };
+        if left + right >= w || top + bottom >= h {
             return Err(Error::new(
                 "invalid_profile",
                 format!("{key} leaves no usable viewport"),
@@ -97,16 +110,16 @@ pub fn profiles(platform: &str) -> Result {
 pub fn find(id: &str) -> Result {
     profiles("")?
         .as_array()
-        .unwrap()
-        .iter()
+        .into_iter()
+        .flatten()
         .find(|p| s(p, "id") == id)
         .cloned()
         .ok_or_else(|| Error::new("profile_not_found", format!("Unknown device profile: {id}")))
 }
 pub fn import(a: &Value) -> Result {
     let source = read_json(&path(s(a, "path"), false, true)?, None)?;
-    let items = if source.is_array() {
-        source.as_array().unwrap().clone()
+    let items = if let Some(arr) = source.as_array() {
+        arr.clone()
     } else {
         vec![source]
     };
@@ -128,8 +141,8 @@ pub fn import(a: &Value) -> Result {
     }
     if builtin()
         .as_array()
-        .unwrap()
-        .iter()
+        .into_iter()
+        .flatten()
         .any(|p| ids.contains(s(p, "id")))
     {
         return Err(Error::new(
@@ -163,7 +176,9 @@ pub fn import(a: &Value) -> Result {
 }
 pub fn export(a: &Value) -> Result {
     let mut value = find(s(a, "profile_id"))?;
-    value.as_object_mut().unwrap().remove("custom");
+    if let Some(obj) = value.as_object_mut() {
+        obj.remove("custom");
+    }
     let p = output_path(s(a, "path"))?;
     if p.exists() {
         return Err(Error::new(

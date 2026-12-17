@@ -112,3 +112,8 @@ ARG ICU_LICENSE_SHA256=f3005e195ff74d8812cc1f182a1c446fab678d70a10e3dada497585be
 RUN mkdir -p /opt/qt/licenses \
     && curl -fsSL -o /opt/qt/licenses/LICENSE.ICU "https://raw.githubusercontent.com/unicode-org/icu/release-73-2/icu4c/LICENSE" \
     && echo "${ICU_LICENSE_SHA256}  /opt/qt/licenses/LICENSE.ICU" | sha256sum -c -
+
+# Default to a non-root user for standalone `docker run` invocations;
+# tools/build_portable.py overrides this with `--user uid:gid` to match host ownership.
+RUN useradd --create-home --shell /bin/bash builder
+USER builder

@@ -517,7 +517,7 @@ fn cached_read(key: &str, enabled: bool) -> Option<Reading> {
     }
     cache()
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .iter()
         .find(|(k, _)| k == key)
         .map(|(_, hit)| {
@@ -532,7 +532,7 @@ fn keep_read(key: String, reading: &Reading, enabled: bool) {
     if !enabled {
         return;
     }
-    let mut kept = cache().lock().unwrap();
+    let mut kept = cache().lock().unwrap_or_else(|e| e.into_inner());
     kept.retain(|(k, _)| k != &key);
     if kept.len() >= CACHE_ENTRIES {
         kept.remove(0);

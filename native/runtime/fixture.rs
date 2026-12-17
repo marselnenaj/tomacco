@@ -125,7 +125,9 @@ pub struct Fixture {
 pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<Fixture> {
     validate(a)?;
     let name = s(a, "device").trim_start_matches(PREFIX).to_string();
-    let directory = root().unwrap().join(&name);
+    let directory = root()
+        .ok_or_else(|| Error::new("fixture_runtime", "No runtime fixture root configured"))?
+        .join(&name);
     let scenario = read_json(&directory.join("scenario.json"), None)?;
     let initial = s(&scenario, "initial").to_string();
     if scenario["states"][&initial].is_null() {
@@ -157,7 +159,7 @@ pub fn connect(a: &Value, shared: Shared, _dir: &Path) -> Result<Fixture> {
     };
     fixture.enter();
     let (width, height) = fixture.size()?;
-    shared.lock().unwrap().update(
+    shared.lock().unwrap_or_else(|e| e.into_inner()).update(
         json!({"name":format!("Fixture {name}"),"width":width,"height":height,
         "codec":"none","transport":"fixture","evidence":"fixture","fixture":name}),
     )?;
@@ -542,7 +544,7 @@ impl Device for Fixture {
                     let (width, height) = self.size()?;
                     self.shared
                         .lock()
-                        .unwrap()
+                        .unwrap_or_else(|e| e.into_inner())
                         .update(json!({"width":width,"height":height}))?;
                 }
                 "pinch" => {
@@ -727,7 +729,7 @@ mod tests {
         let (w, h) = fixture.size().unwrap();
         shared
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .update(json!({"width":w,"height":h}))
             .unwrap();
         fixture

@@ -270,7 +270,10 @@ mod tests {
                         start = range.trim_end_matches('-').parse().unwrap_or(0);
                     }
                 }
-                record.lock().unwrap().push(range.clone());
+                record
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(range.clone());
                 let (status, from, sent) = match answer {
                     Answer::Cut(bytes) => ("200 OK", 0, bytes),
                     Answer::Whole => ("200 OK", 0, body.len()),
@@ -337,7 +340,7 @@ mod tests {
         };
         assert_eq!(fs::read(&destination).unwrap(), body);
         assert!(!partial_path(&destination).exists());
-        let ranges = seen.lock().unwrap().clone();
+        let ranges = seen.lock().unwrap_or_else(|e| e.into_inner()).clone();
         assert_eq!(ranges[0], "");
         assert!(
             ranges[1..].iter().any(|r| r.starts_with("50000-")),
@@ -372,7 +375,10 @@ mod tests {
         assert_eq!(fs::read(&destination).unwrap(), body);
         assert_eq!(value["resumed"], true);
         assert_eq!(value["resumed_from"], 30_000);
-        assert_eq!(seen.lock().unwrap().as_slice(), ["30000-"]);
+        assert_eq!(
+            seen.lock().unwrap_or_else(|e| e.into_inner()).as_slice(),
+            ["30000-"]
+        );
         // A server that ignores ranges: the partial file is dropped and the
         // download starts again.
         fs::remove_file(&destination).unwrap();

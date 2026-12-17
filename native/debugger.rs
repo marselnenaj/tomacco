@@ -1,4 +1,5 @@
 //! User-owned persistent debugger sessions shared by CLI, MCP and desktop.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{android_debug, api, core::*, dap::Dap, devices, jdwp::Jdwp, toolchain as tc};
 use serde_json::{Value, json};
 use std::{
@@ -33,6 +34,7 @@ fn socket(id: &str) -> Result<PathBuf> {
     // directory someone else created first is refused, never bound into.
     let root = socket_root(80).join(format!(
         "tomacco-debug-{}-{}",
+        // SAFETY: `geteuid` has no preconditions and always succeeds.
         unsafe { libc::geteuid() },
         &digest(directory()?.to_string_lossy().as_bytes())[..16]
     ));
@@ -165,7 +167,7 @@ pub fn handle(op: &str, a: &Value) -> Result {
                     Some(json!([])),
                 )?;
                 Ok(
-                    json!({"cursor":meta["event_cursor"],"events":events.as_array().unwrap().iter().filter(|v|n(v,"cursor")>n(a,"after")).take(n(a,"limit") as usize).collect::<Vec<_>>()}),
+                    json!({"cursor":meta["event_cursor"],"events":events.as_array().into_iter().flatten().filter(|v|n(v,"cursor")>n(a,"after")).take(n(a,"limit") as usize).collect::<Vec<_>>()}),
                 )
             } else {
                 rpc(a, op)
@@ -246,6 +248,7 @@ fn start(a: &Value) -> Result {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(stderr));
+    // SAFETY: the `pre_exec` closure invokes only async-signal-safe `libc::setsid`.
     unsafe {
         cmd.pre_exec(|| {
             if libc::setsid() < 0 {
@@ -420,10 +423,17 @@ impl Backend {
                     s(a, "source"),
                     &a["lines"]
                         .as_array()
-                        .unwrap()
+                        .ok_or_else(|| Error::new("invalid_argument", "lines must be an array"))?
                         .iter()
-                        .map(|v| v.as_u64().unwrap() as u32)
-                        .collect::<Vec<_>>(),
+                        .map(|v| {
+                            v.as_u64().map(|n| n as u32).ok_or_else(|| {
+                                Error::new(
+                                    "invalid_argument",
+                                    "line numbers must be positive integers",
+                                )
+                            })
+                        })
+                        .collect::<Result<Vec<_>>>()?,
                 ),
                 "debug.threads" => v.threads(),
                 "debug.stack" => v.stack(&thread, n(a, "limit")),
@@ -436,8 +446,8 @@ impl Backend {
                     let vars = v.variables(&thread, s(a, "frame_id"), "")?;
                     let mut value = vars["variables"]
                         .as_array()
-                        .unwrap()
-                        .iter()
+                        .into_iter()
+                        .flatten()
                         .find(|v| s(v, "name") == name)
                         .cloned()
                         .ok_or_else(|| {
@@ -450,8 +460,8 @@ impl Backend {
                         let vars = v.variables("", "", s(&value, "reference"))?;
                         value = vars["variables"]
                             .as_array()
-                            .unwrap()
-                            .iter()
+                            .into_iter()
+                            .flatten()
                             .find(|v| s(v, "name") == name)
                             .cloned()
                             .ok_or_else(|| {
@@ -475,7 +485,7 @@ impl Backend {
                     })
                 };
                 match op{
-    "debug.breakpoints"=>v.request("setBreakpoints",json!({"source":{"path":s(a,"source")},"breakpoints":a["lines"].as_array().unwrap().iter().map(|l|json!({"line":l})).collect::<Vec<_>>(),"sourceModified":false})),
+    "debug.breakpoints"=>v.request("setBreakpoints",json!({"source":{"path":s(a,"source")},"breakpoints":a["lines"].as_array().into_iter().flatten().map(|l|json!({"line":l})).collect::<Vec<_>>(),"sourceModified":false})),
     "debug.threads"=>v.request("threads",json!({})),"debug.stack"=>{let mut value=v.request("stackTrace",json!({"threadId":thread.parse::<u64>().map_err(|_|Error::new("invalid_argument","Select a thread"))?,"startFrame":0,"levels":n(a,"limit")}))?;value["frames"]=value["stackFrames"].clone();Ok(value)},
     "debug.variables"=>{if !s(a,"reference").is_empty(){v.request("variables",json!({"variablesReference":numeric("reference")?,"start":n(a,"start"),"count":n(a,"count")}))}else{v.request("scopes",json!({"frameId":numeric("frame_id")?}))}},
     "debug.evaluate"=>{let mut args=json!({"expression":a["expression"],"context":"watch"});if !s(a,"frame_id").is_empty(){args["frameId"]=json!(numeric("frame_id")?);}v.request("evaluate",args)},
@@ -537,8 +547,8 @@ fn serve(dir: &std::path::Path, spec: &Value, meta: &mut Value) -> Result<()> {
             let threads = jdwp.threads()?;
             if let Some(main) = threads["threads"]
                 .as_array()
-                .unwrap()
-                .iter()
+                .into_iter()
+                .flatten()
                 .find(|v| s(v, "name") == "main")
             {
                 jdwp.thread = s(main, "id").to_string();

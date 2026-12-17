@@ -1071,12 +1071,12 @@ fn managed_devices(script: &str) -> (Vec<Value>, Vec<String>) {
             for body in blocks(managed, list) {
                 let mut found: Vec<(String, usize)> = named
                     .captures_iter(body)
-                    .map(|c| (c[1].to_string(), c.get(0).unwrap().end()))
+                    .filter_map(|c| Some((c[1].to_string(), c.get(0)?.end())))
                     .collect();
                 found.extend(
                     groovy
                         .captures_iter(body)
-                        .map(|c| (c[1].to_string(), c.get(0).unwrap().end())),
+                        .filter_map(|c| Some((c[1].to_string(), c.get(0)?.end()))),
                 );
                 for (name, end) in found {
                     if devices.iter().any(|d: &Value| d["name"] == name.as_str()) {

@@ -1,14 +1,14 @@
 //! Saved development contexts. Opening a workspace never executes project code.
+#![cfg_attr(not(test), deny(clippy::unwrap_used))]
 use crate::{api, core::*, devices, jobs, projects, toolchain};
 use serde_json::{Value, json};
 fn listing() -> Result {
     let values = read_json(&home()?.join("workspaces.json"), Some(json!({})))?;
     if !values.is_object()
-        || values
-            .as_object()
-            .unwrap()
-            .values()
-            .any(|value| !value.is_object() || !value["path"].is_string())
+        || values.as_object().is_none_or(|map| {
+            map.values()
+                .any(|value| !value.is_object() || !value["path"].is_string())
+        })
     {
         return Err(Error::new(
             "invalid_workspaces",
@@ -54,7 +54,11 @@ pub fn handle(op: &str, a: &Value) -> Result {
             let lock = Lock::open(&home()?.join("workspaces.lock"))?;
             lock.acquire(false)?;
             let mut values = listing()?;
-            if values.as_object_mut().unwrap().remove(id).is_none() {
+            if values
+                .as_object_mut()
+                .and_then(|map| map.remove(id))
+                .is_none()
+            {
                 return Err(Error::new("workspace_missing", id));
             }
             atomic_json(&home()?.join("workspaces.json"), &values)?;
@@ -74,10 +78,11 @@ pub fn handle(op: &str, a: &Value) -> Result {
             ] {
                 ready[name] = json!({"available":toolchain::find_optional(name)?.is_some()});
             }
-            let recent = jobs::listing(200)?
+            let listing = jobs::listing(200)?;
+            let recent = listing
                 .as_array()
-                .unwrap()
-                .iter()
+                .into_iter()
+                .flatten()
                 .filter(|job| {
                     job["plan"]["cwd"] == project["path"] || job["plan"]["workspace"] == id
                 })

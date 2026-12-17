@@ -99,7 +99,9 @@ pub fn prepare(a: &Value) -> Result {
             ]);
         }
     }
-    fs::create_dir_all(output.parent().unwrap())?;
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
     jobs::submit(
         "Prepare virtual iOS restore runtime",
         json!({
