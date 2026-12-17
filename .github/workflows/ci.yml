@@ -82,6 +82,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Fetch Cargo dependencies for offline metadata checks
+        run: cargo fetch --locked
+
       - name: Check Cargo dependencies with cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
