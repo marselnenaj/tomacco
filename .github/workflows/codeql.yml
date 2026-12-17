@@ -32,25 +32,15 @@ jobs:
           - language: python
             build-mode: none
           - language: rust
-            build-mode: manual
+            build-mode: none
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Install protobuf compiler for Rust build
-        if: matrix.language == 'rust'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends protobuf-compiler
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-
-      - name: Build Rust target for CodeQL
-        if: matrix.language == 'rust'
-        run: cargo check --locked --all-targets
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
