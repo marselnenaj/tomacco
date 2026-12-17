@@ -53,10 +53,10 @@ crops. All 90 pairs across the default and one-pass policies retained the same w
 text and rectangles, including existing recognition misses. The old package's
 signature and checksum were verified before execution. These are local English-model
 PNG reads under recorded host load, not physical-device or competitor measurements.
-[Public 1.4.1 comparison and exact boundaries](public-v1.4.1-performance.json).
+See the [signed 1.5.0 release qualification](https://github.com/marselnenaj/tomacco/releases/download/v1.5.0/tomacco-1.5.0-release-qualification.json) for exact boundaries.
 
 A separate 20-case, 540-call corpus matrix compared the same 1.5.0 CLI with the pre-optimization development build. All 360 non-timing output comparisons matched.
-[Full qualification](performance-final-qualification.json) identifies the measured
+The [signed release qualification](https://github.com/marselnenaj/tomacco/releases/download/v1.5.0/tomacco-1.5.0-release-qualification.json) identifies the measured
 `cfad72cd` CLI, candidate `c2e2326` and runtime source `e0b79fe`; later documentation
 commits do not change that recognition code. The warm model uses more resident RAM.
 

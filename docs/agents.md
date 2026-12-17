@@ -902,8 +902,8 @@ postcondition, the whole loop, success rate, reply characters, bytes and an esti
 server's resident memory and CPU, as p50 and p95 over at least 100 trials with every failed trial kept. Its cases are a labelled control,
 an animated list, a target after a rotation, a deterministic drag trace, a pinch, a map/Metal camera contract, a reconnect and a
 stale-frame rejection. Until it can run on hardware every result it writes says `evidence: "fixture"` and lists the Simulator, the
-virtual iPhone, the USB iPhone, AirPlay, Android and the desktop as `pending` in `hardware_matrix`; the committed
-[fixture run](agent-platform-benchmark-fixture.json) is the control plane's own cost over a scripted device. It is not a comparison with
+virtual iPhone, the USB iPhone, AirPlay, Android and the desktop as `pending` in `hardware_matrix`; a
+fixture run measures the control plane's own cost over a scripted device. It is not a comparison with
 any other product: that needs the same device, app, build and settings on one host, measured alike, which has not been done.
 
 **Devices by name.** `device.resolve` finds the device a person means by its nickname, model name, AVD or ID, after folding

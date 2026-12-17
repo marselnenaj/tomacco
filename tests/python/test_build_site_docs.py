@@ -44,10 +44,22 @@ class RendersEveryDocument(unittest.TestCase):
         for page in self.pages.values():
             self.assertTrue((self.out / page.out).is_file(), page.out)
 
-    def test_bogen_atlas_and_qualification_history_stay_in_the_repository(self):
-        self.assertTrue((ROOT / "docs" / "flows" / "README.md").is_file())
+    def test_internal_flows_and_workstation_paths_stay_out_of_public_docs(self):
         self.assertFalse(any(key.startswith("flows/") for key in self.pages))
         self.assertFalse((self.out / "flows").exists())
+        leak = re.compile(
+            r"/(?:home|Users)/[A-Za-z0-9._-]+/Work/"
+            r"|\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}\b"
+        )
+        hits = []
+        for path in (ROOT / "docs").rglob("*"):
+            if not path.is_file() or path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".svg"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            m = leak.search(text)
+            if m:
+                hits.append(f"{path.relative_to(ROOT).as_posix()}: {m.group(0)}")
+        self.assertEqual(hits, [], "\n".join(hits))
 
     def target(self, url):
         path = url.removeprefix(site.URL_BASE).strip("/")
