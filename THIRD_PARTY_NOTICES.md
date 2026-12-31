@@ -448,12 +448,13 @@ follow the table.
 | want | 0.3.2 | MIT | Copyright (c) 2018-2019 Sean McArthur | https://github.com/seanmonstar/want |
 | winnow | 1.0.4 | MIT | The crate authors (no notice line in the license file) | https://github.com/winnow-rs/winnow |
 | xattr | 1.7.0 | MIT OR Apache-2.0 | Copyright (c) 2015 Steven Allen | https://github.com/Stebalien/xattr |
-| zbus | 6.5.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
-| zbus_macros | 6.6.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
-| zbus_utils | 6.1.0 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
+| zbus | 6.11.1 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
+| zbus_macros | 6.11.1 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
+| zbus_utils | 6.2.2 | MIT | Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors | https://github.com/z-galaxy/zbus/ |
 | zcheapstr | 1.4.0 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors | https://github.com/z-galaxy/zcheapstr/ |
 | zmij | 1.0.23 | MIT | Authors: David Tolnay | https://github.com/dtolnay/zmij |
-| zruntime | 0.2.2 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors; Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan | https://github.com/z-galaxy/zruntime |
+| zocket | 0.3.0 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors | https://github.com/z-galaxy/zocket |
+| zruntime | 0.3.1 | MIT | Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors; Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan | https://github.com/z-galaxy/zruntime |
 
 ### Build-time only (code generators, procedural macros, build scripts; not in the binary)
 
